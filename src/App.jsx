@@ -20,6 +20,10 @@ import {
   BellRing,
   Radio,
   Film,
+  Clapperboard,
+  ChevronDown,
+  Play,
+  X,
 } from 'lucide-react';
 import eventsData from './data/events.json';
 import { useCountdown } from './hooks/useCountdown';
@@ -66,106 +70,177 @@ const MOOD_LIGHTING = {
   },
 };
 
+const makeArchiveQueryUrl = (query) =>
+  `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`;
+
 const CITY_HIGHLIGHTS = {
   india: [
     {
+      id: 'in-2026-park-street',
       title: 'Park Street Winter Carnival',
-      tag: 'Kolkata Highlight',
+      tag: 'Kolkata • 2026 Rewind',
+      year: '2026',
+      format: 'Replay',
       image: 'https://images.unsplash.com/photo-1558431382-27e303142255?auto=format&fit=crop&w=900&q=80',
+      url: makeArchiveQueryUrl('Kolkata Park Street New Year fireworks celebration'),
     },
     {
+      id: 'in-2025-marine-drive',
       title: 'Marine Drive Midnight Lights',
-      tag: 'Mumbai Highlight',
+      tag: 'Mumbai • 2025 Short',
+      year: '2025',
+      format: 'Shorts',
       image: 'https://images.unsplash.com/photo-1566552881560-0be862a7c445?auto=format&fit=crop&w=900&q=80',
+      url: makeArchiveQueryUrl('Mumbai Marine Drive New Year shorts fireworks'),
     },
     {
+      id: 'in-2025-india-gate',
       title: 'India Gate New Year Glow',
-      tag: 'New Delhi Highlight',
+      tag: 'New Delhi • 2025 Archive',
+      year: '2025',
+      format: 'Archive',
       image: 'https://images.unsplash.com/photo-1587474260584-136574528ed5?auto=format&fit=crop&w=900&q=80',
+      url: makeArchiveQueryUrl('India Gate New Year celebration highlights'),
     },
   ],
   auckland: [
     {
+      id: 'akl-2026-skytower',
       title: 'Sky Tower Laser & Pyrotechnics',
-      tag: 'First Major Midnight',
+      tag: '2026 Midnight Replay',
+      year: '2026',
+      format: 'Replay',
       image: 'https://images.unsplash.com/photo-1507699622108-4be3abd695ad?auto=format&fit=crop&w=900&q=80',
+      url: makeArchiveQueryUrl('Auckland Sky Tower New Year fireworks'),
     },
     {
+      id: 'akl-2025-harbour',
       title: 'Waitemata Harbour Sailboats',
-      tag: 'Harbour Rewind',
+      tag: '2025 Shorts Cut',
+      year: '2025',
+      format: 'Shorts',
       image: 'https://images.unsplash.com/photo-1578912996078-305d92249aa6?auto=format&fit=crop&w=900&q=80',
+      url: makeArchiveQueryUrl('Auckland New Year shorts harbour'),
     },
   ],
   sydney: [
     {
+      id: 'syd-2026-bridge',
       title: 'Harbour Bridge Cascade Finale',
-      tag: 'Sydney Rewind',
+      tag: '2026 Full Replay',
+      year: '2026',
+      format: 'Replay',
       image: 'https://images.unsplash.com/photo-1506973035872-a4ec16b8e8d9?auto=format&fit=crop&w=900&q=80',
+      url: makeArchiveQueryUrl('Sydney Harbour Bridge New Year fireworks'),
     },
     {
+      id: 'syd-2025-opera',
       title: 'Opera House Sails Illumination',
-      tag: 'Iconic Moment',
+      tag: '2025 Shorts Cut',
+      year: '2025',
+      format: 'Shorts',
       image: 'https://images.unsplash.com/photo-1523428096881-5bd79d043006?auto=format&fit=crop&w=900&q=80',
+      url: makeArchiveQueryUrl('Sydney Opera House New Year shorts'),
     },
   ],
   tokyo: [
     {
+      id: 'tyo-2026-shibuya',
       title: 'Shibuya Crossing Neon Countdown',
-      tag: 'Tokyo Rewind',
+      tag: '2026 Rewind',
+      year: '2026',
+      format: 'Shorts',
       image: 'https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?auto=format&fit=crop&w=900&q=80',
+      url: makeArchiveQueryUrl('Tokyo Shibuya New Year countdown shorts'),
     },
     {
+      id: 'tyo-2025-tower',
       title: 'Tokyo Tower Midnight Horizon',
-      tag: 'Winter Lights',
+      tag: '2025 Archive',
+      year: '2025',
+      format: 'Archive',
       image: 'https://images.unsplash.com/photo-1503899036084-c55cdd92da26?auto=format&fit=crop&w=900&q=80',
+      url: makeArchiveQueryUrl('Tokyo Tower New Year celebration'),
     },
   ],
   dubai: [
     {
+      id: 'dxb-2026-burj',
       title: 'Burj Khalifa LED & Laser Symphony',
-      tag: 'Dubai Rewind',
+      tag: '2026 Replay',
+      year: '2026',
+      format: 'Replay',
       image: 'https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=900&q=80',
+      url: makeArchiveQueryUrl('Burj Khalifa New Year fireworks 2026'),
     },
     {
+      id: 'dxb-2025-fountain',
       title: 'Downtown Fountain Finale',
-      tag: 'Skyline Gold',
+      tag: '2025 Shorts Cut',
+      year: '2025',
+      format: 'Shorts',
       image: 'https://images.unsplash.com/photo-1518684079-3c830dcef090?auto=format&fit=crop&w=900&q=80',
+      url: makeArchiveQueryUrl('Dubai New Year shorts fireworks'),
     },
   ],
   london: [
     {
+      id: 'lon-2026-eye',
       title: 'London Eye & Thames Fireworks',
-      tag: 'London Rewind',
+      tag: '2026 Replay',
+      year: '2026',
+      format: 'Replay',
       image: 'https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=900&q=80',
+      url: makeArchiveQueryUrl('London Eye New Year fireworks 2026'),
     },
     {
+      id: 'lon-2025-bigben',
       title: 'Big Ben Midnight Chimes',
-      tag: 'UTC+0 Heritage',
+      tag: '2025 Archive',
+      year: '2025',
+      format: 'Archive',
       image: 'https://images.unsplash.com/photo-1529655683826-aba9b3e77383?auto=format&fit=crop&w=900&q=80',
+      url: makeArchiveQueryUrl('Big Ben New Year midnight chimes'),
     },
   ],
   rio: [
     {
+      id: 'rio-2026-copacabana',
       title: 'Copacabana Beach White-Wave Party',
-      tag: 'Rio Rewind',
+      tag: '2026 Replay',
+      year: '2026',
+      format: 'Replay',
       image: 'https://images.unsplash.com/photo-1483729558449-99ef09a8c325?auto=format&fit=crop&w=900&q=80',
+      url: makeArchiveQueryUrl('Copacabana New Year fireworks 2026'),
     },
     {
+      id: 'rio-2025-sugarloaf',
       title: 'Sugarloaf & Guanabara Fireworks',
-      tag: 'Summer Midnight',
+      tag: '2025 Shorts Cut',
+      year: '2025',
+      format: 'Shorts',
       image: 'https://images.unsplash.com/photo-1516306580123-e6e52b1b7b5f?auto=format&fit=crop&w=900&q=80',
+      url: makeArchiveQueryUrl('Rio de Janeiro New Year shorts'),
     },
   ],
   nyc: [
     {
+      id: 'nyc-2026-ball',
       title: 'Times Square Waterford Ball Drop',
-      tag: 'NYC Rewind',
+      tag: '2026 Replay',
+      year: '2026',
+      format: 'Replay',
       image: 'https://images.unsplash.com/photo-1534430480872-3498386e7856?auto=format&fit=crop&w=900&q=80',
+      url: makeArchiveQueryUrl('Times Square Ball Drop 2026'),
     },
     {
+      id: 'nyc-2025-confetti',
       title: 'Manhattan Confetti Blizzard',
-      tag: 'Midnight Finale',
+      tag: '2025 Shorts Cut',
+      year: '2025',
+      format: 'Shorts',
       image: 'https://images.unsplash.com/photo-1496442226666-8d4d0e62e6e9?auto=format&fit=crop&w=900&q=80',
+      url: makeArchiveQueryUrl('NYC New Year shorts confetti'),
     },
   ],
 };
@@ -388,6 +463,77 @@ function RadarCityRow({ stop, isActive, isPreviewed, onSelect, onHoverStart, onH
   );
 }
 
+function MoodDropdown({ value, onChange, vibe, disabled }) {
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef(null);
+
+  useEffect(() => {
+    const onDocClick = (e) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target)) setOpen(false);
+    };
+    window.addEventListener('pointerdown', onDocClick);
+    return () => window.removeEventListener('pointerdown', onDocClick);
+  }, []);
+
+  const current = MOOD_OPTIONS.find((o) => o.id === value) || MOOD_OPTIONS[0];
+
+  return (
+    <div ref={wrapRef} className="relative" data-music-control="true">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        className="inline-flex items-center gap-2 px-3 py-2 text-xs sm:text-sm font-medium text-white border-l border-white/15 hover:bg-white/10 transition cursor-pointer"
+        style={{ backgroundColor: 'rgba(6, 10, 22, 0.72)' }}
+      >
+        <span>{current.label}</span>
+        <ChevronDown
+          className={`w-3.5 h-3.5 transition-transform ${open ? 'rotate-180' : ''}`}
+          style={{ color: vibe.primary }}
+        />
+      </button>
+
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            initial={{ opacity: 0, y: 6, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 4, scale: 0.97 }}
+            transition={{ duration: 0.14 }}
+            className="absolute right-0 mt-2 w-48 rounded-2xl border border-white/15 bg-slate-950/95 backdrop-blur-2xl shadow-2xl p-1.5 z-50"
+          >
+            {MOOD_OPTIONS.map((opt) => {
+              const active = opt.id === value;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => {
+                    onChange(opt.id);
+                    setOpen(false);
+                  }}
+                  className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs sm:text-sm text-left transition cursor-pointer"
+                  style={{
+                    backgroundColor: active ? `${vibe.primary}28` : 'transparent',
+                    color: active ? '#ffffff' : '#cbd5e1',
+                  }}
+                >
+                  <span className="font-medium">{opt.label}</span>
+                  {active && <Check className="w-3.5 h-3.5" style={{ color: vibe.primary }} />}
+                </button>
+              );
+            })}
+            {disabled && (
+              <div className="px-3 py-1.5 text-[10px] text-slate-400 border-t border-white/10 mt-1">
+                Selecting starts audio
+              </div>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
 export default function App() {
   const [selectedEventId] = useState(eventsData.activeEventId);
   const currentEvent = useMemo(
@@ -414,6 +560,8 @@ export default function App() {
   const [musicMood, setMusicMood] = useState('chill_jolly');
   const [audioUnlocked, setAudioUnlocked] = useState(false);
   const [stageMode, setStageMode] = useState('highlights');
+  const [archiveFilter, setArchiveFilter] = useState('All');
+  const [selectedArchiveItem, setSelectedArchiveItem] = useState(null);
   const [notifyArmed, setNotifyArmed] = useState(false);
   const [toastMsg, setToastMsg] = useState('');
 
@@ -449,6 +597,7 @@ export default function App() {
 
   useEffect(() => {
     setStreamIndex(0);
+    setSelectedArchiveItem(null);
   }, [activeStop.id]);
 
   useEffect(() => {
@@ -470,27 +619,28 @@ export default function App() {
       window.removeEventListener('pointerdown', unlock);
       window.removeEventListener('keydown', unlock);
     };
-  }, [musicEnabled]);
+  }, [musicEnabled, musicMood]);
 
   useEffect(() => () => synthRef.current?.stop(), []);
 
   const toggleMusic = async () => {
-    if (musicEnabled) {
+    if (musicEnabled && audioUnlocked) {
       synthRef.current.stop();
       setMusicEnabled(false);
+      setAudioUnlocked(false);
     } else {
       setMusicEnabled(true);
       const ok = await synthRef.current.start(musicMood);
-      if (ok) setAudioUnlocked(true);
+      setAudioUnlocked(Boolean(ok));
     }
   };
 
   const handleMoodChange = async (nextMood) => {
     setMusicMood(nextMood);
-    if (!musicEnabled) {
+    if (!musicEnabled || !audioUnlocked) {
       setMusicEnabled(true);
       const ok = await synthRef.current.start(nextMood);
-      if (ok) setAudioUnlocked(true);
+      setAudioUnlocked(Boolean(ok));
     } else {
       await synthRef.current.setMood(nextMood);
     }
@@ -546,6 +696,16 @@ export default function App() {
   };
 
   const highlights = CITY_HIGHLIGHTS[activeStop.id] || CITY_HIGHLIGHTS.india;
+  const filteredHighlights =
+    archiveFilter === 'All'
+      ? highlights
+      : highlights.filter((item) => item.format === archiveFilter);
+
+  const musicLabel = !musicEnabled
+    ? 'Music: OFF'
+    : audioUnlocked
+    ? 'Music: ON'
+    : 'Tap for Audio';
 
   return (
     <div
@@ -556,7 +716,7 @@ export default function App() {
       <div className="pointer-events-none fixed inset-0 z-0">
         <motion.div
           animate={{
-            opacity: musicEnabled ? lighting.pulseOpacity : 0.45,
+            opacity: musicEnabled && audioUnlocked ? lighting.pulseOpacity : 0.45,
             background: `radial-gradient(circle at ${pointer.x}% ${pointer.y}%, ${vibe.primary}58 0%, transparent 38%), radial-gradient(circle at 18% 18%, ${vibe.primary}50 0%, transparent 56%), radial-gradient(circle at 84% 24%, ${vibe.secondary}4d 0%, transparent 58%)`,
           }}
           transition={{
@@ -572,7 +732,7 @@ export default function App() {
         />
         <div
           className="absolute inset-0 transition-colors duration-700"
-          style={{ backgroundColor: musicEnabled ? lighting.tint : 'transparent' }}
+          style={{ backgroundColor: musicEnabled && audioUnlocked ? lighting.tint : 'transparent' }}
         />
         <svg
           viewBox="0 0 1440 420"
@@ -645,41 +805,40 @@ export default function App() {
               </div>
               <p className="text-xs sm:text-sm text-slate-300/85">
                 {musicEnabled && !audioUnlocked
-                  ? 'Warm winter audio armed — click anywhere to listen'
+                  ? 'Browser autoplay is locked until your first click — tap anywhere to start MoodSynth'
                   : currentEvent.subtitle}
               </p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            <div className="inline-flex items-center rounded-xl border border-white/15 bg-white/10 backdrop-blur-md overflow-hidden">
+            <div className="inline-flex items-center rounded-xl border border-white/15 bg-slate-950/60 backdrop-blur-md">
               <button
+                type="button"
                 data-music-control="true"
                 onClick={toggleMusic}
-                className="inline-flex items-center gap-2 px-3 py-2 text-xs sm:text-sm font-medium cursor-pointer"
+                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-l-xl text-xs sm:text-sm font-semibold text-white cursor-pointer transition"
                 style={{
-                  backgroundColor: musicEnabled ? `${vibe.primary}2e` : 'transparent',
+                  backgroundColor:
+                    musicEnabled && audioUnlocked ? `${vibe.primary}38` : 'rgba(255,255,255,0.06)',
                 }}
               >
-                <Music className="w-4 h-4" style={{ color: musicEnabled ? vibe.primary : '#cbd5e1' }} />
-                {musicEnabled ? 'Music: ON' : 'Music: OFF'}
+                <Music
+                  className="w-4 h-4"
+                  style={{ color: musicEnabled && audioUnlocked ? vibe.primary : '#fbbf24' }}
+                />
+                {musicLabel}
               </button>
-              <select
-                data-music-control="true"
+              <MoodDropdown
                 value={musicMood}
-                onChange={(e) => handleMoodChange(e.target.value)}
-                aria-label="Music mood"
-                className="bg-slate-950/90 text-xs sm:text-sm text-slate-100 px-2.5 py-2 border-l border-white/15 focus:outline-none cursor-pointer"
-              >
-                {MOOD_OPTIONS.map((opt) => (
-                  <option key={opt.id} value={opt.id}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
+                onChange={handleMoodChange}
+                vibe={vibe}
+                disabled={!audioUnlocked}
+              />
             </div>
 
             <button
+              type="button"
               onClick={triggerFireworks}
               className="group relative overflow-hidden inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-950 cursor-pointer transition-transform active:scale-95"
               style={{
@@ -692,6 +851,7 @@ export default function App() {
             </button>
 
             <button
+              type="button"
               onClick={handleShare}
               className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-white/10 hover:bg-white/15 border border-white/15 cursor-pointer"
             >
@@ -701,7 +861,6 @@ export default function App() {
           </div>
         </header>
 
-        {/* Sub-spots bar for the selected city */}
         {streams.length > 0 && (
           <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
@@ -710,6 +869,7 @@ export default function App() {
               </span>
               {streams.map((st, idx) => (
                 <button
+                  type="button"
                   key={st.id || idx}
                   onClick={() => setStreamIndex(idx)}
                   className="px-3 py-1 rounded-full text-xs font-medium border transition cursor-pointer"
@@ -729,9 +889,7 @@ export default function App() {
           </div>
         )}
 
-        {/* 3-Column Bento Stage */}
         <main className="mt-4 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Left Wing (3 cols): Single Unified Midnight Wave Radar */}
           <section className="lg:col-span-3 rounded-3xl p-4 bg-white/[0.05] border border-white/12 backdrop-blur-xl space-y-2.5">
             <div className="flex items-center justify-between px-1 pb-1">
               <h2 className="text-xs uppercase tracking-widest text-slate-300 font-bold">
@@ -754,7 +912,6 @@ export default function App() {
             </div>
           </section>
 
-          {/* Center Stage (6 cols): Main Theater */}
           <div className="lg:col-span-6 relative">
             <div
               className="pointer-events-none absolute -inset-2 rounded-[2rem] blur-2xl opacity-65 transition-all duration-700"
@@ -785,24 +942,48 @@ export default function App() {
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex flex-wrap items-center gap-1.5 shrink-0">
                     <button
-                      onClick={() =>
-                        setStageMode((m) => (m === 'highlights' ? 'live' : 'highlights'))
-                      }
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/15 text-xs text-white cursor-pointer"
+                      type="button"
+                      onClick={() => setStageMode('highlights')}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs border cursor-pointer transition"
+                      style={{
+                        backgroundColor:
+                          stageMode === 'highlights' ? `${vibe.primary}2b` : 'rgba(255,255,255,0.08)',
+                        borderColor:
+                          stageMode === 'highlights' ? `${vibe.primary}99` : 'transparent',
+                      }}
                     >
-                      {stageMode === 'highlights' ? (
-                        <>
-                          <Radio className="w-3.5 h-3.5 text-amber-300" />
-                          Live Status
-                        </>
-                      ) : (
-                        <>
-                          <Film className="w-3.5 h-3.5" style={{ color: vibe.primary }} />
-                          Highlights Reel
-                        </>
-                      )}
+                      <Film className="w-3.5 h-3.5" style={{ color: vibe.primary }} />
+                      Rewind
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setStageMode('shorts')}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs border cursor-pointer transition"
+                      style={{
+                        backgroundColor:
+                          stageMode === 'shorts' ? `${vibe.primary}2b` : 'rgba(255,255,255,0.08)',
+                        borderColor: stageMode === 'shorts' ? `${vibe.primary}99` : 'transparent',
+                      }}
+                    >
+                      <Clapperboard className="w-3.5 h-3.5 text-sky-300" />
+                      Shorts &amp; Archive
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setStageMode('live')}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs border cursor-pointer transition"
+                      style={{
+                        backgroundColor:
+                          stageMode === 'live' ? `${vibe.primary}2b` : 'rgba(255,255,255,0.08)',
+                        borderColor: stageMode === 'live' ? `${vibe.primary}99` : 'transparent',
+                      }}
+                    >
+                      <Radio className="w-3.5 h-3.5 text-amber-300" />
+                      Live Status
                     </button>
 
                     <a
@@ -819,39 +1000,73 @@ export default function App() {
 
                 <div className="relative aspect-video w-full bg-slate-950 flex flex-col justify-between overflow-hidden">
                   <img
-                    src={highlights[0].image}
+                    src={(selectedArchiveItem || highlights[0]).image}
                     alt={activeStop.city}
                     className="absolute inset-0 w-full h-full object-cover opacity-35 scale-105 transition-all duration-700"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/60 to-slate-950/35" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/65 to-slate-950/35" />
 
-                  {stageMode === 'highlights' ? (
+                  {stageMode === 'highlights' && (
                     <>
-                      <div className="relative z-10 px-5 pt-5">
-                        <span
-                          className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-full border border-white/15 backdrop-blur-md"
-                          style={{ backgroundColor: `${vibe.primary}25` }}
-                        >
-                          Continuous Pre-Celebration Highlights • {activeStop.city}
-                        </span>
-                        <h2 className="text-lg sm:text-xl font-bold text-white mt-2">
-                          Relive {activeStop.city}&apos;s Midnight Magic Until 2027 Goes Live
-                        </h2>
+                      <div className="relative z-10 px-5 pt-5 flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                          <span
+                            className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-full border border-white/15 backdrop-blur-md"
+                            style={{ backgroundColor: `${vibe.primary}25` }}
+                          >
+                            Clickable Rewind &amp; Past NYE Clips • {activeStop.city}
+                          </span>
+                          <h2 className="text-lg sm:text-xl font-bold text-white mt-2">
+                            Relive {activeStop.city}&apos;s Midnight Magic Until 2027 Goes Live
+                          </h2>
+                        </div>
+                        {selectedArchiveItem && (
+                          <div className="flex items-center gap-2 bg-slate-950/85 border border-white/15 rounded-xl px-3 py-2 text-xs">
+                            <span className="text-slate-300 truncate max-w-[180px]">
+                              {selectedArchiveItem.title}
+                            </span>
+                            <a
+                              href={selectedArchiveItem.url}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1 font-semibold text-rose-300 hover:text-rose-200"
+                            >
+                              Watch <ExternalLink className="w-3 h-3" />
+                            </a>
+                            <button
+                              type="button"
+                              onClick={() => setSelectedArchiveItem(null)}
+                              aria-label="Clear selected clip"
+                              className="text-slate-400 hover:text-white cursor-pointer"
+                            >
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        )}
                       </div>
 
                       <div className="relative z-10 pb-5 overflow-hidden">
                         <div className="animate-filmstrip gap-3 px-4">
                           {[...highlights, ...highlights].map((item, i) => (
-                            <div
-                              key={`${item.title}-${i}`}
-                              className="w-56 sm:w-64 shrink-0 rounded-2xl overflow-hidden border border-white/15 bg-slate-900/80 backdrop-blur-md shadow-lg"
+                            <button
+                              type="button"
+                              key={`${item.id}-${i}`}
+                              onClick={() => {
+                                setSelectedArchiveItem(item);
+                                window.open(item.url, '_blank', 'noopener,noreferrer');
+                              }}
+                              className="group w-56 sm:w-64 shrink-0 rounded-2xl overflow-hidden border border-white/15 hover:border-white/40 bg-slate-900/85 backdrop-blur-md shadow-lg text-left transition cursor-pointer"
                             >
-                              <div className="h-28 sm:h-32 w-full overflow-hidden">
+                              <div className="relative h-28 sm:h-32 w-full overflow-hidden">
                                 <img
                                   src={item.image}
                                   alt={item.title}
-                                  className="w-full h-full object-cover"
+                                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                                 />
+                                <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-950/85 text-[10px] font-semibold text-white border border-white/15">
+                                  <Play className="w-2.5 h-2.5" style={{ color: vibe.primary }} />
+                                  {item.format}
+                                </span>
                               </div>
                               <div className="p-2.5">
                                 <div
@@ -864,12 +1079,76 @@ export default function App() {
                                   {item.title}
                                 </div>
                               </div>
-                            </div>
+                            </button>
                           ))}
                         </div>
                       </div>
                     </>
-                  ) : (
+                  )}
+
+                  {stageMode === 'shorts' && (
+                    <div className="relative z-10 p-5 flex flex-col justify-between h-full">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <h2 className="text-base sm:text-lg font-bold text-white">
+                            {activeStop.city} Shorts &amp; Past Celebrations
+                          </h2>
+                          <p className="text-xs text-slate-300">
+                            Open recorded fireworks, Shorts cuts, and prior-year countdowns on YouTube.
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          {['All', 'Shorts', 'Replay', 'Archive'].map((tab) => (
+                            <button
+                              type="button"
+                              key={tab}
+                              onClick={() => setArchiveFilter(tab)}
+                              className="px-2.5 py-1 rounded-full text-[11px] font-semibold border cursor-pointer"
+                              style={{
+                                backgroundColor:
+                                  archiveFilter === tab ? `${vibe.primary}30` : 'rgba(255,255,255,0.06)',
+                                borderColor:
+                                  archiveFilter === tab ? `${vibe.primary}aa` : 'rgba(255,255,255,0.14)',
+                              }}
+                            >
+                              {tab}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4">
+                        {filteredHighlights.map((item) => (
+                          <a
+                            key={item.id}
+                            href={item.url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="group rounded-2xl overflow-hidden border border-white/15 hover:border-white/40 bg-slate-900/85 backdrop-blur-md transition"
+                          >
+                            <div className="h-24 w-full overflow-hidden">
+                              <img
+                                src={item.image}
+                                alt={item.title}
+                                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                              />
+                            </div>
+                            <div className="p-2.5">
+                              <div className="flex items-center justify-between text-[10px] font-bold uppercase">
+                                <span style={{ color: vibe.primary }}>{item.year} • {item.format}</span>
+                                <ExternalLink className="w-3 h-3 text-slate-400" />
+                              </div>
+                              <div className="text-xs font-semibold text-white truncate mt-0.5">
+                                {item.title}
+                              </div>
+                            </div>
+                          </a>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {stageMode === 'live' && (
                     <div className="relative z-10 my-auto text-center px-6 max-w-md mx-auto space-y-3">
                       <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-200 border border-amber-400/30">
                         Live Stream Didn&apos;t Start Yet • Coming Soon
@@ -879,10 +1158,11 @@ export default function App() {
                       </h2>
                       <p className="text-xs sm:text-sm text-slate-300">
                         Broadcasters go live closer to midnight ({activeStop.utcLabel}). Arm a live
-                        alert below or enjoy the continuous highlights reel while you wait.
+                        alert below or switch to Shorts &amp; Archive for past celebrations.
                       </p>
                       <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
                         <button
+                          type="button"
                           onClick={toggleNotify}
                           className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-slate-950 cursor-pointer"
                           style={{ backgroundColor: vibe.primary }}
@@ -898,7 +1178,6 @@ export default function App() {
             </AnimatePresence>
           </div>
 
-          {/* Right Wing (3 cols): Clock, Weather, Countdown & Host Note */}
           <aside className="lg:col-span-3 space-y-4">
             <div className="rounded-3xl p-5 bg-white/[0.06] border border-white/15 backdrop-blur-xl shadow-xl">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300 mb-3">
