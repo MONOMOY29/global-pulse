@@ -14,6 +14,8 @@ import {
   CloudRain,
   CloudFog,
   Moon,
+  Sun,
+  Sunset,
   Bell,
   BellRing,
   Radio,
@@ -89,7 +91,7 @@ const CITY_HIGHLIGHTS = {
       image: 'https://images.unsplash.com/photo-1507699622108-4be3abd695ad?auto=format&fit=crop&w=900&q=80',
     },
     {
-      title: 'Waitematā Harbour Sailboats',
+      title: 'Waitemata Harbour Sailboats',
       tag: 'Harbour Rewind',
       image: 'https://images.unsplash.com/photo-1578912996078-305d92249aa6?auto=format&fit=crop&w=900&q=80',
     },
@@ -304,13 +306,13 @@ function WeatherOverlay({ mode, primary, secondary, durationScale = 1 }) {
 function CountdownUnit({ value, label, primary, secondary }) {
   return (
     <div
-      className="relative overflow-hidden flex flex-col items-center rounded-2xl px-3 py-2.5 border border-white/15 backdrop-blur-xl"
+      className="relative overflow-hidden flex flex-col items-center rounded-2xl px-2.5 py-2.5 border border-white/15 backdrop-blur-xl"
       style={{
         background: `linear-gradient(160deg, ${primary}26, rgba(8,12,26,0.78))`,
       }}
     >
       <span
-        className="text-xl sm:text-2xl font-extrabold tabular-nums tracking-tight"
+        className="text-lg sm:text-xl font-extrabold tabular-nums tracking-tight"
         style={{
           backgroundImage: `linear-gradient(135deg, #ffffff, ${primary}, ${secondary})`,
           WebkitBackgroundClip: 'text',
@@ -326,11 +328,64 @@ function CountdownUnit({ value, label, primary, secondary }) {
   );
 }
 
-function WeatherIcon({ mode, color }) {
+function WeatherIcon({ mode, dayPhase, color }) {
   if (mode === 'snow') return <CloudSnow className="w-3.5 h-3.5" style={{ color }} />;
   if (mode === 'rain') return <CloudRain className="w-3.5 h-3.5" style={{ color }} />;
   if (mode === 'mist') return <CloudFog className="w-3.5 h-3.5" style={{ color }} />;
+  if (dayPhase === 'Evening') return <Sunset className="w-3.5 h-3.5" style={{ color }} />;
+  if (dayPhase === 'Morning' || dayPhase === 'Noon' || dayPhase === 'Afternoon') {
+    return <Sun className="w-3.5 h-3.5" style={{ color }} />;
+  }
   return <Moon className="w-3.5 h-3.5" style={{ color }} />;
+}
+
+function RadarCityRow({ stop, isActive, isPreviewed, onSelect, onHoverStart, onHoverEnd }) {
+  const countdown = useCountdown(stop.targetIso, stop.timezone);
+  const stopVibe = STOP_VIBES[stop.id] || { primary: '#f5c542', secondary: '#a855f7' };
+
+  return (
+    <button
+      onClick={() => onSelect(stop.id)}
+      onMouseEnter={() => onHoverStart(stop.id)}
+      onMouseLeave={onHoverEnd}
+      className="group relative overflow-hidden w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-2xl border text-left transition cursor-pointer"
+      style={{
+        backgroundColor: isActive
+          ? `${stopVibe.primary}22`
+          : isPreviewed
+          ? 'rgba(255,255,255,0.09)'
+          : 'rgba(255,255,255,0.04)',
+        borderColor: isActive
+          ? `${stopVibe.primary}99`
+          : isPreviewed
+          ? 'rgba(255,255,255,0.25)'
+          : 'rgba(255,255,255,0.1)',
+        boxShadow: isActive ? `0 0 22px ${stopVibe.primary}35` : undefined,
+      }}
+    >
+      <div className="flex items-center gap-2.5 min-w-0">
+        <span className="text-lg shrink-0">{stop.flag}</span>
+        <div className="min-w-0">
+          <div className="text-xs font-semibold text-white truncate">{stop.city}</div>
+          <div className="text-[10px] text-slate-400">
+            {countdown.localDateDay} • {countdown.dayPhase}
+          </div>
+        </div>
+      </div>
+
+      <div className="text-right shrink-0">
+        <div className="text-[11px] font-mono text-slate-200">{countdown.localTime}</div>
+        <div
+          className="text-[10px] font-semibold"
+          style={{ color: countdown.isCelebrated ? '#34d399' : stopVibe.primary }}
+        >
+          {countdown.isCelebrated
+            ? 'Live / Done'
+            : `${countdown.days}d ${String(countdown.hours).padStart(2, '0')}h`}
+        </div>
+      </div>
+    </button>
+  );
 }
 
 export default function App() {
@@ -375,7 +430,12 @@ export default function App() {
   const watchUrl = activeStream.watchUrl || activeStop.channelUrl;
 
   const vibeStopId = hoveredStopId || activeStop.id;
-  const countdown = useCountdown(activeStop.targetIso, activeStop.timezone);
+  const previewStop = useMemo(
+    () => orderedStops.find((s) => s.id === vibeStopId) || activeStop,
+    [orderedStops, vibeStopId, activeStop]
+  );
+
+  const countdown = useCountdown(previewStop.targetIso, previewStop.timezone);
   const weather = useCityWeather(vibeStopId);
 
   const vibe = STOP_VIBES[vibeStopId] || {
@@ -391,7 +451,6 @@ export default function App() {
     setStreamIndex(0);
   }, [activeStop.id]);
 
-  // Persistent audio unlock: never restarts on city/tab switches
   useEffect(() => {
     if (!musicEnabled) return;
 
@@ -494,7 +553,6 @@ export default function App() {
       className="min-h-screen text-slate-100 relative overflow-hidden transition-colors duration-700"
       style={{ backgroundColor: vibe.deep }}
     >
-      {/* Mood-Reactive Lighting + Hover-Reactive Wavy Aurora */}
       <div className="pointer-events-none fixed inset-0 z-0">
         <motion.div
           animate={{
@@ -554,7 +612,7 @@ export default function App() {
         )}
       </AnimatePresence>
 
-      <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+      <div className="relative z-10 max-w-[1540px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
         <header className="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-white/10">
           <div className="flex items-center gap-3">
             <div
@@ -564,9 +622,9 @@ export default function App() {
                 border: `1px solid ${vibe.primary}77`,
                 boxShadow: `0 0 30px ${vibe.primary}55`,
               }}
-              title={`${activeStop.city}, ${activeStop.country}`}
+              title={`${previewStop.city}, ${previewStop.country}`}
             >
-              {activeStop.flag}
+              {previewStop.flag}
             </div>
             <div>
               <div className="flex items-center gap-2.5">
@@ -643,73 +701,61 @@ export default function App() {
           </div>
         </header>
 
-        <section className="mt-6">
-          <div className="flex items-center justify-between mb-2.5">
-            <span className="text-[11px] uppercase tracking-widest text-slate-400 font-semibold">
-              Chronological Midnight Route (UTC+13 → UTC-5)
-            </span>
-            <span className="text-[11px] text-slate-400 hidden sm:inline">
-              Glide mouse over cities to preview vibe &amp; weather
-            </span>
-          </div>
-
-          <div className="flex gap-2.5 overflow-x-auto pb-3 no-scrollbar">
-            {orderedStops.map((stop) => {
-              const isSelected = stop.id === activeStop.id;
-              const stopVibe = STOP_VIBES[stop.id] || vibe;
-              return (
+        {/* Sub-spots bar for the selected city */}
+        {streams.length > 0 && (
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[11px] uppercase tracking-wider text-slate-400 mr-1">
+                Spots in {activeStop.city}:
+              </span>
+              {streams.map((st, idx) => (
                 <button
-                  key={stop.id}
-                  onClick={() => handleCitySelect(stop.id)}
-                  onMouseEnter={() => setHoveredStopId(stop.id)}
-                  onMouseLeave={() => setHoveredStopId(null)}
-                  className="group relative overflow-hidden shrink-0 flex items-center gap-2.5 px-4 py-2.5 rounded-2xl border border-white/12 bg-white/[0.05] backdrop-blur-md text-left transition-all hover:-translate-y-0.5 cursor-pointer"
+                  key={st.id || idx}
+                  onClick={() => setStreamIndex(idx)}
+                  className="px-3 py-1 rounded-full text-xs font-medium border transition cursor-pointer"
                   style={{
-                    borderColor: isSelected ? `${stopVibe.primary}bb` : undefined,
-                    boxShadow: isSelected ? `0 0 26px ${stopVibe.primary}45` : undefined,
+                    backgroundColor: idx === streamIndex ? `${vibe.primary}2b` : 'rgba(255,255,255,0.05)',
+                    borderColor: idx === streamIndex ? `${vibe.primary}aa` : 'rgba(255,255,255,0.12)',
+                    color: idx === streamIndex ? '#ffffff' : '#cbd5e1',
                   }}
                 >
-                  <span
-                    className="animate-sheen pointer-events-none absolute inset-y-0 w-12 opacity-65"
-                    style={{
-                      background: `linear-gradient(90deg, transparent, ${stopVibe.primary}66, transparent)`,
-                    }}
-                  />
-                  <span className="text-xl relative z-10">{stop.flag}</span>
-                  <div className="relative z-10">
-                    <div className="text-xs sm:text-sm font-semibold text-white">{stop.city}</div>
-                    <div className="text-[11px] text-slate-300/75">{stop.utcLabel}</div>
-                  </div>
+                  {st.label}
                 </button>
-              );
-            })}
-          </div>
-        </section>
-
-        {streams.length > 0 && (
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            <span className="text-[11px] uppercase tracking-wider text-slate-400 mr-1">
-              Spots in {activeStop.city}:
+              ))}
+            </div>
+            <span className="text-[11px] text-slate-400 hidden sm:inline">
+              Hover any city in Midnight Wave Radar to preview vibe, clock &amp; weather
             </span>
-            {streams.map((st, idx) => (
-              <button
-                key={st.id || idx}
-                onClick={() => setStreamIndex(idx)}
-                className="px-3 py-1 rounded-full text-xs font-medium border transition cursor-pointer"
-                style={{
-                  backgroundColor: idx === streamIndex ? `${vibe.primary}2b` : 'rgba(255,255,255,0.05)',
-                  borderColor: idx === streamIndex ? `${vibe.primary}aa` : 'rgba(255,255,255,0.12)',
-                  color: idx === streamIndex ? '#ffffff' : '#cbd5e1',
-                }}
-              >
-                {st.label}
-              </button>
-            ))}
           </div>
         )}
 
+        {/* 3-Column Bento Stage */}
         <main className="mt-4 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <div className="lg:col-span-8 relative">
+          {/* Left Wing (3 cols): Single Unified Midnight Wave Radar */}
+          <section className="lg:col-span-3 rounded-3xl p-4 bg-white/[0.05] border border-white/12 backdrop-blur-xl space-y-2.5">
+            <div className="flex items-center justify-between px-1 pb-1">
+              <h2 className="text-xs uppercase tracking-widest text-slate-300 font-bold">
+                Midnight Wave Radar
+              </h2>
+              <span className="text-[10px] text-slate-400">UTC+13 → UTC-5</span>
+            </div>
+            <div className="space-y-2">
+              {orderedStops.map((stop) => (
+                <RadarCityRow
+                  key={stop.id}
+                  stop={stop}
+                  isActive={stop.id === activeStop.id}
+                  isPreviewed={stop.id === vibeStopId && stop.id !== activeStop.id}
+                  onSelect={handleCitySelect}
+                  onHoverStart={setHoveredStopId}
+                  onHoverEnd={() => setHoveredStopId(null)}
+                />
+              ))}
+            </div>
+          </section>
+
+          {/* Center Stage (6 cols): Main Theater */}
+          <div className="lg:col-span-6 relative">
             <div
               className="pointer-events-none absolute -inset-2 rounded-[2rem] blur-2xl opacity-65 transition-all duration-700"
               style={{
@@ -727,19 +773,19 @@ export default function App() {
                 className="relative rounded-3xl overflow-hidden bg-slate-950/90 border border-white/15 shadow-2xl"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-3 bg-white/[0.05] border-b border-white/10">
-                  <div className="flex items-center gap-2 text-xs sm:text-sm">
-                    <Tv className="w-4 h-4" style={{ color: vibe.primary }} />
-                    <span className="font-semibold text-white">
+                  <div className="flex items-center gap-2 text-xs sm:text-sm min-w-0">
+                    <Tv className="w-4 h-4 shrink-0" style={{ color: vibe.primary }} />
+                    <span className="font-semibold text-white truncate">
                       {activeStop.flag} {activeStream.label || activeStop.city}
                     </span>
-                    <span className="text-slate-500">•</span>
-                    <span className="text-slate-300 hidden sm:inline-flex items-center gap-1">
-                      <MapPin className="w-3.5 h-3.5 text-slate-400" />
+                    <span className="text-slate-500 hidden sm:inline">•</span>
+                    <span className="text-slate-300 hidden xl:inline-flex items-center gap-1 truncate">
+                      <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                       {activeStop.landmark}
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 shrink-0">
                     <button
                       onClick={() =>
                         setStageMode((m) => (m === 'highlights' ? 'live' : 'highlights'))
@@ -852,19 +898,25 @@ export default function App() {
             </AnimatePresence>
           </div>
 
-          <aside className="lg:col-span-4 space-y-4">
+          {/* Right Wing (3 cols): Clock, Weather, Countdown & Host Note */}
+          <aside className="lg:col-span-3 space-y-4">
             <div className="rounded-3xl p-5 bg-white/[0.06] border border-white/15 backdrop-blur-xl shadow-xl">
-              <div className="flex items-center justify-between gap-2 text-xs text-slate-300 mb-3">
-                <span className="inline-flex items-center gap-1.5 font-medium">
-                  <Clock className="w-3.5 h-3.5" style={{ color: vibe.primary }} />
-                  {activeStop.city}
-                </span>
-                <div className="flex items-center gap-1.5">
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/10">
-                    <WeatherIcon mode={weather.mode} color={vibe.primary} />
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300 mb-3">
+                <div>
+                  <div className="inline-flex items-center gap-1.5 font-semibold text-white">
+                    <Clock className="w-3.5 h-3.5" style={{ color: vibe.primary }} />
+                    {previewStop.city}
+                  </div>
+                  <div className="text-[11px] text-slate-400 mt-0.5">
+                    {countdown.localDateDay} • {countdown.dayPhase}
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center justify-end gap-1.5">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/10 whitespace-nowrap">
+                    <WeatherIcon mode={weather.mode} dayPhase={countdown.dayPhase} color={vibe.primary} />
                     {weather.temp !== null ? `${weather.temp}°C • ${weather.label}` : weather.label}
                   </span>
-                  <span className="px-2 py-0.5 rounded-md bg-white/10 font-mono">
+                  <span className="px-2 py-0.5 rounded-md bg-white/10 font-mono whitespace-nowrap">
                     {countdown.localTime}
                   </span>
                 </div>
@@ -872,14 +924,14 @@ export default function App() {
 
               {countdown.isCelebrated ? (
                 <div className="py-5 text-center rounded-2xl bg-white/10 border border-white/20">
-                  <p className="text-lg font-bold text-white">🎉 Happy New Year, {activeStop.city}!</p>
+                  <p className="text-lg font-bold text-white">🎉 Happy New Year, {previewStop.city}!</p>
                 </div>
               ) : (
                 <>
                   <p className="text-xs uppercase tracking-widest text-slate-400 mb-3">
-                    Countdown ({activeStop.utcLabel})
+                    Countdown ({previewStop.utcLabel})
                   </p>
-                  <div className="grid grid-cols-4 gap-2">
+                  <div className="grid grid-cols-4 gap-1.5">
                     <CountdownUnit value={countdown.days} label="Days" primary={vibe.primary} secondary={vibe.secondary} />
                     <CountdownUnit value={countdown.hours} label="Hrs" primary={vibe.primary} secondary={vibe.secondary} />
                     <CountdownUnit value={countdown.minutes} label="Min" primary={vibe.primary} secondary={vibe.secondary} />
