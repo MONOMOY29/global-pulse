@@ -46,8 +46,7 @@ global-pulse/
 ├── index.html
 ├── package.json
 └── vite.config.js
-
-
+```
 Local Setup
 Clone the repository
 
