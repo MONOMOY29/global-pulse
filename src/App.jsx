@@ -663,12 +663,67 @@ export default function App() {
 
   const triggerFireworks = () => {
     const colors = [vibe.primary, vibe.secondary, '#ffffff', '#fde047', '#38bdf8'];
-    confetti({ particleCount: 75, angle: 60, spread: 75, origin: { x: 0.02, y: 0.98 }, colors });
-    confetti({ particleCount: 75, angle: 120, spread: 75, origin: { x: 0.98, y: 0.98 }, colors });
+
+    confetti({
+      particleCount: 85,
+      angle: 62,
+      spread: 90,
+      startVelocity: 62,
+      gravity: 0.85,
+      origin: { x: 0.02, y: 0.96 },
+      colors,
+    });
+    confetti({
+      particleCount: 85,
+      angle: 118,
+      spread: 90,
+      startVelocity: 62,
+      gravity: 0.85,
+      origin: { x: 0.98, y: 0.96 },
+      colors,
+    });
+
     setTimeout(() => {
-      confetti({ particleCount: 65, angle: 55, spread: 85, origin: { x: 0.05, y: 0.92 }, colors });
-      confetti({ particleCount: 65, angle: 125, spread: 85, origin: { x: 0.95, y: 0.92 }, colors });
-    }, 220);
+      confetti({
+        particleCount: 95,
+        angle: 90,
+        spread: 145,
+        startVelocity: 58,
+        decay: 0.92,
+        gravity: 0.78,
+        origin: { x: 0.5, y: 0.55 },
+        colors,
+      });
+      confetti({
+        particleCount: 55,
+        angle: 75,
+        spread: 85,
+        startVelocity: 55,
+        origin: { x: 0.28, y: 0.88 },
+        colors,
+      });
+      confetti({
+        particleCount: 55,
+        angle: 105,
+        spread: 85,
+        startVelocity: 55,
+        origin: { x: 0.72, y: 0.88 },
+        colors,
+      });
+    }, 180);
+
+    setTimeout(() => {
+      confetti({
+        particleCount: 70,
+        angle: 90,
+        spread: 160,
+        startVelocity: 42,
+        ticks: 260,
+        gravity: 0.65,
+        origin: { x: 0.5, y: 0.12 },
+        colors,
+      });
+    }, 420);
   };
 
   const handleShare = async () => {
