@@ -48,6 +48,8 @@ global-pulse/
 └── vite.config.js
 ```
 Local Setup
+
+
 Clone the repository
 
 Bash
