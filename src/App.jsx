@@ -765,7 +765,7 @@ export default function App() {
   return (
     <div
       onMouseMove={handleMouseMove}
-      className="min-h-screen text-slate-100 relative overflow-x-clip transition-colors duration-700"
+      className="min-h-screen flex flex-col justify-between text-slate-100 relative overflow-x-clip transition-colors duration-700"
       style={{ backgroundColor: vibe.deep }}
     >
       <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
@@ -827,7 +827,7 @@ export default function App() {
         )}
       </AnimatePresence>
 
-      <div className="relative z-10 max-w-[1540px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+      <div className="relative z-10 w-full max-w-[1540px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
         <header className="relative z-40 flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-white/10">
           <div className="flex items-center gap-3">
             <div
@@ -939,20 +939,20 @@ export default function App() {
               ))}
             </div>
             <span className="text-[11px] text-slate-400 hidden sm:inline">
-              Hover any city in Midnight Wave Radar to preview vibe, clock &amp; weather
+              Hover or tap any city in Midnight Wave Radar to preview vibe, clock &amp; weather
             </span>
           </div>
         )}
 
-        <main className="relative z-10 mt-4 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <section className="lg:col-span-3 rounded-3xl p-4 bg-white/[0.05] border border-white/12 backdrop-blur-xl space-y-2.5">
+        <main className="relative z-10 mt-4 grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch">
+          <section className="xl:col-span-3 rounded-3xl p-4 bg-white/[0.05] border border-white/12 backdrop-blur-xl flex flex-col justify-between space-y-2.5">
             <div className="flex items-center justify-between px-1 pb-1">
               <h2 className="text-xs uppercase tracking-widest text-slate-300 font-bold">
                 Midnight Wave Radar
               </h2>
               <span className="text-[10px] text-slate-400">UTC+13 → UTC-5</span>
             </div>
-            <div className="space-y-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-1 gap-2">
               {orderedStops.map((stop) => (
                 <RadarCityRow
                   key={stop.id}
@@ -967,7 +967,7 @@ export default function App() {
             </div>
           </section>
 
-          <div className="lg:col-span-6 relative">
+          <div className="xl:col-span-6 relative flex flex-col">
             <div
               className="pointer-events-none absolute -inset-2 rounded-[2rem] blur-2xl opacity-65 transition-all duration-700"
               style={{
@@ -982,7 +982,7 @@ export default function App() {
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.985 }}
                 transition={{ duration: 0.25 }}
-                className="relative rounded-3xl overflow-hidden bg-slate-950/90 border border-white/15 shadow-2xl"
+                className="relative flex-1 flex flex-col rounded-3xl overflow-hidden bg-slate-950/90 border border-white/15 shadow-2xl"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-3 bg-white/[0.05] border-b border-white/10">
                   <div className="flex items-center gap-2 text-xs sm:text-sm min-w-0">
@@ -991,7 +991,7 @@ export default function App() {
                       {activeStop.flag} {activeStream.label || activeStop.city}
                     </span>
                     <span className="text-slate-500 hidden sm:inline">•</span>
-                    <span className="text-slate-300 hidden xl:inline-flex items-center gap-1 truncate">
+                    <span className="text-slate-300 hidden 2xl:inline-flex items-center gap-1 truncate">
                       <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                       {activeStop.landmark}
                     </span>
@@ -1053,7 +1053,7 @@ export default function App() {
                   </div>
                 </div>
 
-                <div className="relative aspect-video w-full bg-slate-950 flex flex-col justify-between overflow-hidden">
+                <div className="relative flex-1 min-h-[340px] sm:min-h-[380px] w-full bg-slate-950 flex flex-col justify-between overflow-hidden">
                   <img
                     src={(selectedArchiveItem || highlights[0]).image}
                     alt={activeStop.city}
@@ -1235,7 +1235,7 @@ export default function App() {
             </AnimatePresence>
           </div>
 
-          <aside className="lg:col-span-3 space-y-4">
+          <aside className="xl:col-span-3 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-1 gap-4">
             <div className="rounded-3xl p-5 bg-white/[0.06] border border-white/15 backdrop-blur-xl shadow-xl">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300 mb-3">
                 <div>
@@ -1277,13 +1277,24 @@ export default function App() {
               )}
             </div>
 
-            <div className="rounded-3xl p-5 bg-white/[0.05] border border-white/12 backdrop-blur-xl">
-              <h2 className="text-sm font-semibold text-white mb-1.5">✨ Host&apos;s Lounge Note</h2>
-              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">{currentEvent.hostNote}</p>
+            <div className="rounded-3xl p-5 bg-white/[0.05] border border-white/12 backdrop-blur-xl flex flex-col justify-between">
+              <div>
+                <h2 className="text-sm font-semibold text-white mb-1.5">✨ Host&apos;s Lounge Note</h2>
+                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">{currentEvent.hostNote}</p>
+              </div>
+              <div className="mt-4 pt-3 border-t border-white/10 flex items-center justify-between text-[11px] text-slate-400">
+                <span>8 Timezones Synced</span>
+                <span style={{ color: vibe.primary }}>{previewStop.utcLabel}</span>
+              </div>
             </div>
           </aside>
         </main>
       </div>
+
+      <footer className="relative z-10 w-full max-w-[1540px] mx-auto px-4 sm:px-6 lg:px-8 py-4 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+        <span>Global Pulse • NYE 2027 Live Lounge</span>
+        <span>Built by Monomoy Dikshit • UTC+13 to UTC-5</span>
+      </footer>
     </div>
   );
 }
