@@ -1,0 +1,118 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    background-color: #050712;
+    color: #f8fafc;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    overflow-x: hidden;
+  }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@keyframes auroraDrift {
+  0%, 100% {
+    transform: translate3d(-4%, -3%, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(5%, 4%, 0) scale(1.12);
+  }
+}
+
+@keyframes sheenSweep {
+  0% {
+    transform: translateX(-130%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(240%) skewX(-18deg);
+  }
+}
+
+@keyframes waveShift {
+  0%, 100% {
+    transform: translateX(0%) translateY(0px) scaleY(1);
+  }
+  50% {
+    transform: translateX(-4%) translateY(-14px) scaleY(1.08);
+  }
+}
+
+@keyframes rainFall {
+  0% {
+    transform: translateY(-12vh);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.55;
+  }
+  100% {
+    transform: translateY(108vh);
+    opacity: 0;
+  }
+}
+
+@keyframes snowDrift {
+  0% {
+    transform: translate3d(0, -10vh, 0);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.85;
+  }
+  50% {
+    transform: translate3d(26px, 48vh, 0);
+  }
+  100% {
+    transform: translate3d(-18px, 108vh, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes mistDrift {
+  0%, 100% {
+    transform: translateX(-6%);
+    opacity: 0.25;
+  }
+  50% {
+    transform: translateX(6%);
+    opacity: 0.5;
+  }
+}
+
+@keyframes filmstripScroll {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-aurora {
+  animation: auroraDrift 14s ease-in-out infinite;
+}
+
+.animate-wave {
+  animation: waveShift 11s ease-in-out infinite;
+}
+
+.group:hover .animate-sheen {
+  animation: sheenSweep 0.9s ease-out forwards;
+}
+
+.animate-filmstrip {
+  display: flex;
+  width: max-content;
+  animation: filmstripScroll 26s linear infinite;
+}
+
+.animate-filmstrip:hover {
+  animation-play-state: paused;
+}

@@ -1,0 +1,209 @@
+{
+  "activeEventId": "nye-2027",
+  "events": [
+    {
+      "id": "nye-2027",
+      "title": "Global Pulse • New Year 2027",
+      "subtitle": "Watch midnight roll across the globe under one cozy roof",
+      "hostNote": "Curated by Monomoy • Wishing everyone warmth, health, and big wins in 2027!",
+      "theme": {
+        "bgFrom": "#050712",
+        "bgVia": "#111633",
+        "bgTo": "#1e1338",
+        "accent": "#f5c542"
+      },
+      "stops": [
+        {
+          "id": "india",
+          "city": "Kolkata & New Delhi",
+          "country": "India",
+          "flag": "🇮🇳",
+          "timezone": "Asia/Kolkata",
+          "utcLabel": "UTC+5:30",
+          "targetIso": "2027-01-01T00:00:00+05:30",
+          "landmark": "Park Street • Marine Drive • India Gate",
+          "channelName": "India NYE Broadcasts",
+          "channelUrl": "https://www.youtube.com/results?search_query=India+New+Year+2027+celebration+live",
+          "streams": [
+            {
+              "id": "in-kolkata",
+              "label": "Kolkata • Park Street",
+              "youtubeId": "",
+              "watchUrl": "https://www.youtube.com/results?search_query=Kolkata+Park+Street+New+Year+live"
+            },
+            {
+              "id": "in-mumbai",
+              "label": "Mumbai • Marine Drive",
+              "youtubeId": "",
+              "watchUrl": "https://www.youtube.com/results?search_query=Mumbai+Marine+Drive+New+Year+live"
+            },
+            {
+              "id": "in-delhi",
+              "label": "New Delhi • India Gate",
+              "youtubeId": "",
+              "watchUrl": "https://www.youtube.com/results?search_query=India+Gate+New+Year+celebration+live"
+            }
+          ]
+        },
+        {
+          "id": "auckland",
+          "city": "Auckland",
+          "country": "New Zealand",
+          "flag": "🇳🇿",
+          "timezone": "Pacific/Auckland",
+          "utcLabel": "UTC+13",
+          "targetIso": "2027-01-01T00:00:00+13:00",
+          "landmark": "Sky Tower Fireworks",
+          "channelName": "Auckland Live Feeds",
+          "channelUrl": "https://www.youtube.com/results?search_query=Auckland+Sky+Tower+New+Year+live",
+          "streams": [
+            {
+              "id": "ak-sky",
+              "label": "Sky Tower Feed",
+              "youtubeId": "",
+              "watchUrl": "https://www.youtube.com/results?search_query=Auckland+Sky+Tower+New+Year+live"
+            },
+            {
+              "id": "ak-harbour",
+              "label": "Harbour Cam",
+              "youtubeId": "",
+              "watchUrl": "https://www.youtube.com/results?search_query=Auckland+harbour+New+Year+fireworks+live"
+            }
+          ]
+        },
+        {
+          "id": "sydney",
+          "city": "Sydney",
+          "country": "Australia",
+          "flag": "🇦🇺",
+          "timezone": "Australia/Sydney",
+          "utcLabel": "UTC+11",
+          "targetIso": "2027-01-01T00:00:00+11:00",
+          "landmark": "Sydney Harbour Bridge",
+          "channelName": "City of Sydney",
+          "channelUrl": "https://www.youtube.com/@cityofsydney/streams",
+          "streams": [
+            {
+              "id": "sy-official",
+              "label": "Harbour Bridge Official",
+              "youtubeId": "",
+              "watchUrl": "https://www.youtube.com/@cityofsydney/streams"
+            },
+            {
+              "id": "sy-opera",
+              "label": "Opera House Angle",
+              "youtubeId": "",
+              "watchUrl": "https://www.youtube.com/results?search_query=Sydney+Opera+House+New+Year+live"
+            }
+          ]
+        },
+        {
+          "id": "tokyo",
+          "city": "Tokyo",
+          "country": "Japan",
+          "flag": "🇯🇵",
+          "timezone": "Asia/Tokyo",
+          "utcLabel": "UTC+9",
+          "targetIso": "2027-01-01T00:00:00+09:00",
+          "landmark": "Shibuya & Tokyo Tower",
+          "channelName": "EarthCam / Tokyo Live",
+          "channelUrl": "https://www.youtube.com/@earthcam/streams",
+          "streams": [
+            {
+              "id": "tk-shibuya",
+              "label": "Shibuya Crossing",
+              "youtubeId": "",
+              "watchUrl": "https://www.youtube.com/results?search_query=Tokyo+Shibuya+New+Year+live"
+            },
+            {
+              "id": "tk-tower",
+              "label": "Tokyo Tower Cam",
+              "youtubeId": "",
+              "watchUrl": "https://www.youtube.com/results?search_query=Tokyo+Tower+New+Year+live"
+            }
+          ]
+        },
+        {
+          "id": "dubai",
+          "city": "Dubai",
+          "country": "UAE",
+          "flag": "🇦🇪",
+          "timezone": "Asia/Dubai",
+          "utcLabel": "UTC+4",
+          "targetIso": "2027-01-01T00:00:00+04:00",
+          "landmark": "Burj Khalifa Light & Laser Show",
+          "channelName": "Dubai NYE Feeds",
+          "channelUrl": "https://www.youtube.com/results?search_query=Burj+Khalifa+New+Year+2027+live",
+          "streams": [
+            {
+              "id": "db-burj",
+              "label": "Burj Khalifa Main",
+              "youtubeId": "",
+              "watchUrl": "https://www.youtube.com/results?search_query=Burj+Khalifa+New+Year+2027+live"
+            }
+          ]
+        },
+        {
+          "id": "london",
+          "city": "London",
+          "country": "United Kingdom",
+          "flag": "🇬🇧",
+          "timezone": "Europe/London",
+          "utcLabel": "UTC+0",
+          "targetIso": "2027-01-01T00:00:00+00:00",
+          "landmark": "Big Ben & London Eye",
+          "channelName": "BBC / London Streams",
+          "channelUrl": "https://www.youtube.com/@BBC/streams",
+          "streams": [
+            {
+              "id": "ld-thames",
+              "label": "Thames Fireworks",
+              "youtubeId": "",
+              "watchUrl": "https://www.youtube.com/results?search_query=London+New+Year+fireworks+live"
+            }
+          ]
+        },
+        {
+          "id": "rio",
+          "city": "Rio de Janeiro",
+          "country": "Brazil",
+          "flag": "🇧🇷",
+          "timezone": "America/Sao_Paulo",
+          "utcLabel": "UTC-3",
+          "targetIso": "2027-01-01T00:00:00-03:00",
+          "landmark": "Copacabana Beach",
+          "channelName": "Copacabana NYE Feeds",
+          "channelUrl": "https://www.youtube.com/results?search_query=Copacabana+New+Year+fireworks+live",
+          "streams": [
+            {
+              "id": "rj-copa",
+              "label": "Copacabana Stage",
+              "youtubeId": "",
+              "watchUrl": "https://www.youtube.com/results?search_query=Copacabana+New+Year+fireworks+live"
+            }
+          ]
+        },
+        {
+          "id": "nyc",
+          "city": "New York City",
+          "country": "USA",
+          "flag": "🇺🇸",
+          "timezone": "America/New_York",
+          "utcLabel": "UTC-5",
+          "targetIso": "2027-01-01T00:00:00-05:00",
+          "landmark": "Times Square Ball Drop",
+          "channelName": "EarthCam Official",
+          "channelUrl": "https://www.youtube.com/@earthcam/streams",
+          "streams": [
+            {
+              "id": "nyc-ts",
+              "label": "Times Square Ball Drop",
+              "youtubeId": "",
+              "watchUrl": "https://www.youtube.com/@earthcam/streams"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
