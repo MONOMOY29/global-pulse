@@ -478,12 +478,12 @@ function MoodDropdown({ value, onChange, vibe, disabled }) {
   const current = MOOD_OPTIONS.find((o) => o.id === value) || MOOD_OPTIONS[0];
 
   return (
-    <div ref={wrapRef} className="relative" data-music-control="true">
+    <div ref={wrapRef} className="relative z-[999]" data-music-control="true">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
         className="inline-flex items-center gap-2 px-3 py-2 text-xs sm:text-sm font-medium text-white border-l border-white/15 hover:bg-white/10 transition cursor-pointer"
-        style={{ backgroundColor: 'rgba(6, 10, 22, 0.72)' }}
+        style={{ backgroundColor: 'rgba(6, 10, 22, 0.85)' }}
       >
         <span>{current.label}</span>
         <ChevronDown
@@ -499,7 +499,7 @@ function MoodDropdown({ value, onChange, vibe, disabled }) {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 4, scale: 0.97 }}
             transition={{ duration: 0.14 }}
-            className="absolute right-0 mt-2 w-48 rounded-2xl border border-white/15 bg-slate-950/95 backdrop-blur-2xl shadow-2xl p-1.5 z-50"
+            className="fixed sm:absolute right-4 sm:right-0 mt-2 w-48 rounded-2xl border border-white/25 bg-slate-950 shadow-2xl p-1.5 z-[999]"
           >
             {MOOD_OPTIONS.map((opt) => {
               const active = opt.id === value;
@@ -513,7 +513,7 @@ function MoodDropdown({ value, onChange, vibe, disabled }) {
                   }}
                   className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs sm:text-sm text-left transition cursor-pointer"
                   style={{
-                    backgroundColor: active ? `${vibe.primary}28` : 'transparent',
+                    backgroundColor: active ? `${vibe.primary}2e` : 'transparent',
                     color: active ? '#ffffff' : '#cbd5e1',
                   }}
                 >
@@ -710,10 +710,10 @@ export default function App() {
   return (
     <div
       onMouseMove={handleMouseMove}
-      className="min-h-screen text-slate-100 relative overflow-hidden transition-colors duration-700"
+      className="min-h-screen text-slate-100 relative overflow-x-clip transition-colors duration-700"
       style={{ backgroundColor: vibe.deep }}
     >
-      <div className="pointer-events-none fixed inset-0 z-0">
+      <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
         <motion.div
           animate={{
             opacity: musicEnabled && audioUnlocked ? lighting.pulseOpacity : 0.45,
@@ -764,7 +764,7 @@ export default function App() {
             initial={{ opacity: 0, y: -16 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -16 }}
-            className="fixed top-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl bg-slate-950/90 border border-white/20 text-xs sm:text-sm text-white shadow-2xl backdrop-blur-xl flex items-center gap-2"
+            className="fixed top-4 left-1/2 -translate-x-1/2 z-[999] px-4 py-2.5 rounded-2xl bg-slate-950/90 border border-white/20 text-xs sm:text-sm text-white shadow-2xl backdrop-blur-xl flex items-center gap-2"
           >
             <BellRing className="w-4 h-4" style={{ color: vibe.primary }} />
             {toastMsg}
@@ -773,7 +773,7 @@ export default function App() {
       </AnimatePresence>
 
       <div className="relative z-10 max-w-[1540px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
-        <header className="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-white/10">
+        <header className="relative z-40 flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-white/10">
           <div className="flex items-center gap-3">
             <div
               className="w-11 h-11 rounded-2xl flex items-center justify-center text-2xl transition-all duration-500"
@@ -811,8 +811,8 @@ export default function App() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            <div className="inline-flex items-center rounded-xl border border-white/15 bg-slate-950/60 backdrop-blur-md">
+          <div className="relative z-50 flex flex-wrap items-center gap-2.5">
+            <div className="relative z-50 inline-flex items-center rounded-xl border border-white/15 bg-slate-950/60 backdrop-blur-md">
               <button
                 type="button"
                 data-music-control="true"
@@ -862,7 +862,7 @@ export default function App() {
         </header>
 
         {streams.length > 0 && (
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
+          <div className="relative z-10 mt-5 flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-[11px] uppercase tracking-wider text-slate-400 mr-1">
                 Spots in {activeStop.city}:
@@ -889,7 +889,7 @@ export default function App() {
           </div>
         )}
 
-        <main className="mt-4 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <main className="relative z-10 mt-4 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <section className="lg:col-span-3 rounded-3xl p-4 bg-white/[0.05] border border-white/12 backdrop-blur-xl space-y-2.5">
             <div className="flex items-center justify-between px-1 pb-1">
               <h2 className="text-xs uppercase tracking-widest text-slate-300 font-bold">
@@ -1135,7 +1135,9 @@ export default function App() {
                             </div>
                             <div className="p-2.5">
                               <div className="flex items-center justify-between text-[10px] font-bold uppercase">
-                                <span style={{ color: vibe.primary }}>{item.year} • {item.format}</span>
+                                <span style={{ color: vibe.primary }}>
+                                  {item.year} • {item.format}
+                                </span>
                                 <ExternalLink className="w-3 h-3 text-slate-400" />
                               </div>
                               <div className="text-xs font-semibold text-white truncate mt-0.5">
