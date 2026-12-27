@@ -47,25 +47,6 @@ global-pulse/
 ├── package.json
 └── vite.config.js
 ```
-Local Setup
+ 
 
-
-Clone the repository
-
-Bash
-git clone [https://github.com/MONOMOY29/global-pulse.git](https://github.com/MONOMOY29/global-pulse.git)
-cd global-pulse
-Install dependencies
-
-Bash
-npm install
-Start the development server
-
-Bash
-npm run dev
-Open http://localhost:5173 in your browser.
-
-Build for production
-
-Bash
-npm run build
+ 
