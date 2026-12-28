@@ -1,270 +1,281 @@
 import * as Tone from 'tone';
 
+export const MOOD_OPTIONS = [
+  { id: 'chill_jolly', label: 'Chill Jolly' },
+  { id: 'funk_party', label: 'Funk Party' },
+  { id: 'calm_energy', label: 'Calm Energy' },
+  { id: 'crazy_nye', label: 'Crazy NYE' },
+];
+
 const MOOD_PRESETS = {
   chill_jolly: {
-    label: 'Chill Jolly',
-    tempo: 74,
-    filterHz: 960,
+    bpm: 92,
     chords: [
-      ['D3', 'A3', 'F#4', 'A4'],
-      ['B2', 'F#3', 'D4', 'A4'],
-      ['G2', 'D3', 'B3', 'F#4'],
-      ['A2', 'E3', 'C#4', 'E4'],
-    ],
-    bass: ['D2', 'B1', 'G1', 'A1'],
-    lead: ['F#4', 'A4', 'E4', 'D4', 'F#4', 'B4', 'A4', 'E4'],
-    leadType: 'triangle',
-    pulseType: 'sine',
-    pulseEvery: 2,
-  },
-  funk_party: {
-    label: 'Funk Party',
-    tempo: 112,
-    filterHz: 1850,
-    chords: [
-      ['D3', 'F3', 'A3', 'C4'],
-      ['G3', 'Bb3', 'D4', 'F4'],
-      ['C3', 'E3', 'G3', 'Bb3'],
-      ['A2', 'C#3', 'E3', 'G3'],
-    ],
-    bass: ['D2', 'D2', 'F2', 'A1', 'G1', 'G1', 'Bb1', 'C2'],
-    lead: ['A4', 'C5', 'D5', 'C5', 'G4', 'A4', 'C5', 'A4'],
-    leadType: 'square',
-    pulseType: 'sawtooth',
-    pulseEvery: 1,
-  },
-  calm_energy: {
-    label: 'Calm Energy',
-    tempo: 94,
-    filterHz: 1450,
-    chords: [
-      ['C3', 'G3', 'E4', 'B4'],
-      ['A2', 'E3', 'C4', 'G4'],
-      ['F2', 'C3', 'A3', 'E4'],
-      ['G2', 'D3', 'B3', 'F#4'],
+      ['C4', 'E4', 'G4', 'B4'],
+      ['A3', 'C4', 'E4', 'G4'],
+      ['F3', 'A3', 'C4', 'E4'],
+      ['G3', 'B3', 'D4', 'F4'],
     ],
     bass: ['C2', 'A1', 'F1', 'G1'],
-    lead: ['E4', 'G4', 'B4', 'D5', 'C5', 'B4', 'G4', 'E4'],
-    leadType: 'sine',
-    pulseType: 'triangle',
-    pulseEvery: 1,
+    melody: ['E5', null, 'G5', 'A5', 'G5', null, 'E5', 'D5'],
+  },
+  funk_party: {
+    bpm: 114,
+    chords: [
+      ['D4', 'F4', 'A4', 'C5'],
+      ['G3', 'B3', 'D4', 'F4'],
+      ['C4', 'E4', 'G4', 'B4'],
+      ['A3', 'C4', 'E4', 'G4'],
+    ],
+    bass: ['D2', 'G1', 'C2', 'A1'],
+    melody: ['A4', 'C5', null, 'D5', 'E5', null, 'C5', 'A4'],
+  },
+  calm_energy: {
+    bpm: 100,
+    chords: [
+      ['F3', 'A3', 'C4', 'E4'],
+      ['G3', 'B3', 'D4', 'G4'],
+      ['E3', 'G3', 'B3', 'D4'],
+      ['A3', 'C4', 'E4', 'G4'],
+    ],
+    bass: ['F1', 'G1', 'E1', 'A1'],
+    melody: ['C5', null, 'E5', null, 'G5', 'E5', 'D5', null],
   },
   crazy_nye: {
-    label: 'Crazy NYE',
-    tempo: 128,
-    filterHz: 2400,
+    bpm: 124,
     chords: [
-      ['E3', 'G#3', 'B3', 'D#4'],
-      ['C#3', 'E3', 'G#3', 'B3'],
-      ['A2', 'C#3', 'E3', 'G#3'],
-      ['B2', 'D#3', 'F#3', 'A3'],
+      ['E4', 'G4', 'B4', 'D5'],
+      ['C4', 'E4', 'G4', 'B4'],
+      ['G3', 'B3', 'D4', 'F#4'],
+      ['D4', 'F#4', 'A4', 'C5'],
     ],
-    bass: ['E2', 'E2', 'G#2', 'B1', 'C#2', 'C#2', 'A1', 'B1'],
-    lead: ['B4', 'E5', 'D#5', 'B4', 'G#4', 'B4', 'E5', 'F#5'],
-    leadType: 'sawtooth',
-    pulseType: 'triangle',
-    pulseEvery: 1,
+    bass: ['E2', 'C2', 'G1', 'D2'],
+    melody: ['B4', 'D5', 'E5', null, 'G5', 'F#5', 'E5', 'D5'],
   },
 };
 
-export const MOOD_OPTIONS = Object.entries(MOOD_PRESETS).map(([id, cfg]) => ({
-  id,
-  label: cfg.label,
-}));
-
 export class MoodSynth {
   constructor() {
-    this.sessionToken = 0;
+    this.initialized = false;
     this.isPlaying = false;
     this.currentMood = 'chill_jolly';
-    this.step = 0;
-    this.timer = null;
-
-    this.masterGain = null;
-    this.limiter = null;
-    this.filter = null;
-    this.reverb = null;
-    this.padSynth = null;
-    this.bassSynth = null;
-    this.leadSynth = null;
+    this.sequences = [];
   }
 
-  disposeNodes() {
-    if (this.timer) {
-      clearTimeout(this.timer);
-      this.timer = null;
-    }
-    [
-      this.padSynth,
-      this.bassSynth,
-      this.leadSynth,
-      this.reverb,
-      this.filter,
-      this.limiter,
-      this.masterGain,
-    ].forEach((node) => {
-      if (!node) return;
-      try {
-        if (typeof node.releaseAll === 'function') node.releaseAll();
-        node.dispose();
-      } catch {}
-    });
-    this.padSynth = null;
-    this.bassSynth = null;
-    this.leadSynth = null;
-    this.reverb = null;
-    this.filter = null;
-    this.limiter = null;
-    this.masterGain = null;
-  }
+  initGraph() {
+    if (this.initialized) return;
 
-  async buildGraphForMood(moodId, token) {
-    const preset = MOOD_PRESETS[moodId] || MOOD_PRESETS.chill_jolly;
+    // Clean, distortion-free master bus
+    this.limiter = new Tone.Limiter(-3).toDestination();
+    this.compressor = new Tone.Compressor({
+      threshold: -20,
+      ratio: 3.5,
+      attack: 0.015,
+      release: 0.18,
+    }).connect(this.limiter);
 
-    this.limiter = new Tone.Limiter(-6).toDestination();
-    this.masterGain = new Tone.Gain(0).connect(this.limiter);
-    this.filter = new Tone.Filter({
-      frequency: preset.filterHz,
+    this.masterFilter = new Tone.Filter({
       type: 'lowpass',
-      rolloff: -24,
-    }).connect(this.masterGain);
-    this.reverb = new Tone.Reverb({ decay: 2.8, wet: 0.3 }).connect(this.filter);
-    await this.reverb.ready;
+      frequency: 4800,
+      rolloff: -12,
+    }).connect(this.compressor);
 
-    if (token !== this.sessionToken) {
-      this.disposeNodes();
-      return false;
-    }
+    this.musicGain = new Tone.Gain(0.42).connect(this.masterFilter);
+    this.reverb = new Tone.Reverb({ decay: 2.0, wet: 0.2 }).connect(this.musicGain);
 
+    // Smooth, pure music voices (no harsh sawtooth/square clipping)
     this.padSynth = new Tone.PolySynth(Tone.Synth, {
-      maxPolyphony: 4,
-      oscillator: { type: preset.pulseType },
-      envelope: { attack: 0.45, decay: 0.7, sustain: 0.55, release: 1.6 },
+      maxPolyphony: 6,
+      oscillator: { type: 'triangle' },
+      envelope: { attack: 0.08, decay: 0.3, sustain: 0.45, release: 0.85 },
     }).connect(this.reverb);
-    this.padSynth.volume.value = -16;
+    this.padSynth.volume.value = -13;
+
+    this.leadSynth = new Tone.Synth({
+      oscillator: { type: 'sine' },
+      envelope: { attack: 0.03, decay: 0.22, sustain: 0.2, release: 0.55 },
+    }).connect(this.reverb);
+    this.leadSynth.volume.value = -12;
 
     this.bassSynth = new Tone.MonoSynth({
-      oscillator: { type: 'triangle' },
-      envelope: { attack: 0.02, decay: 0.25, sustain: 0.4, release: 0.35 },
-      filterEnvelope: { attack: 0.01, decay: 0.15, baseFrequency: 140, octaves: 2 },
-    }).connect(this.filter);
-    this.bassSynth.volume.value = -12;
+      oscillator: { type: 'sine' },
+      filter: { type: 'lowpass', frequency: 280 },
+      envelope: { attack: 0.03, decay: 0.25, sustain: 0.4, release: 0.35 },
+    }).connect(this.musicGain);
+    this.bassSynth.volume.value = -11;
 
-    this.leadSynth = new Tone.PolySynth(Tone.Synth, {
-      maxPolyphony: 3,
-      oscillator: { type: preset.leadType },
-      envelope: { attack: 0.02, decay: 0.45, sustain: 0.15, release: 0.9 },
-    }).connect(this.reverb);
-    this.leadSynth.volume.value = -18;
+    // Dedicated SFX bus (works cleanly even when background music is OFF)
+    this.sfxGain = new Tone.Gain(0.7).connect(this.limiter);
 
-    this.masterGain.gain.rampTo(0.75, 0.35);
-    return true;
+    // Heartbeat / Pulse SFX for country switching
+    this.pulseSynth = new Tone.MembraneSynth({
+      pitchDecay: 0.06,
+      octaves: 2.2,
+      oscillator: { type: 'sine' },
+      envelope: { attack: 0.008, decay: 0.16, sustain: 0, release: 0.12 },
+    }).connect(this.sfxGain);
+    this.pulseSynth.volume.value = -7;
+
+    this.pulsePing = new Tone.Synth({
+      oscillator: { type: 'sine' },
+      envelope: { attack: 0.01, decay: 0.14, sustain: 0, release: 0.2 },
+    }).connect(this.sfxGain);
+    this.pulsePing.volume.value = -20;
+
+    // Fireworks SFX (boom + filtered aerial burst + sparkles)
+    this.boomSynth = new Tone.MembraneSynth({
+      pitchDecay: 0.18,
+      octaves: 3.2,
+      oscillator: { type: 'sine' },
+      envelope: { attack: 0.008, decay: 0.45, sustain: 0.02, release: 0.55 },
+    }).connect(this.sfxGain);
+    this.boomSynth.volume.value = -4;
+
+    this.burstFilter = new Tone.Filter({
+      type: 'lowpass',
+      frequency: 1400,
+      rolloff: -12,
+    }).connect(this.sfxGain);
+
+    this.burstNoise = new Tone.NoiseSynth({
+      noise: { type: 'pink' },
+      envelope: { attack: 0.01, decay: 0.38, sustain: 0, release: 0.25 },
+    }).connect(this.burstFilter);
+    this.burstNoise.volume.value = -10;
+
+    this.sparkleFilter = new Tone.Filter({
+      type: 'bandpass',
+      frequency: 2600,
+      Q: 1.4,
+    }).connect(this.sfxGain);
+
+    this.sparkleNoise = new Tone.NoiseSynth({
+      noise: { type: 'white' },
+      envelope: { attack: 0.004, decay: 0.055, sustain: 0, release: 0.04 },
+    }).connect(this.sparkleFilter);
+    this.sparkleNoise.volume.value = -15;
+
+    this.initialized = true;
   }
 
-  scheduleLoop(token) {
-    if (this.timer) {
-      clearTimeout(this.timer);
-      this.timer = null;
-    }
-
-    const preset = MOOD_PRESETS[this.currentMood] || MOOD_PRESETS.chill_jolly;
-    const beatMs = Math.round((60 / preset.tempo) * 500); // eighth-note cadence
-
-    const tick = () => {
-      if (
-        token !== this.sessionToken ||
-        !this.isPlaying ||
-        !this.padSynth ||
-        !this.bassSynth ||
-        !this.leadSynth
-      ) {
-        return;
-      }
-
-      const now = Tone.now();
-      const idx = this.step;
-
-      if (idx % 8 === 0) {
-        const chord = preset.chords[(idx / 8) % preset.chords.length];
-        this.padSynth.triggerAttackRelease(chord, '1n', now);
-      }
-
-      const bassNote = preset.bass[idx % preset.bass.length];
-      if (this.currentMood === 'chill_jolly') {
-        if (idx % 8 === 0) this.bassSynth.triggerAttackRelease(bassNote, '2n', now);
-      } else if (this.currentMood === 'funk_party') {
-        if ([0, 3, 6].includes(idx % 8)) this.bassSynth.triggerAttackRelease(bassNote, '8n', now);
-      } else {
-        if (idx % 2 === 0) this.bassSynth.triggerAttackRelease(bassNote, '8n', now);
-      }
-
-      if (idx % preset.pulseEvery === 0) {
-        const leadNote = preset.lead[idx % preset.lead.length];
-        this.leadSynth.triggerAttackRelease(leadNote, '8n', now + 0.02);
-      }
-
-      this.step += 1;
-      this.timer = setTimeout(tick, beatMs);
-    };
-
-    tick();
+  clearSequences() {
+    this.sequences.forEach((seq) => {
+      try {
+        seq.stop();
+        seq.dispose();
+      } catch {}
+    });
+    this.sequences = [];
   }
 
-  async start(moodId = this.currentMood) {
-    this.currentMood = moodId || this.currentMood;
-    if (this.isPlaying && this.padSynth) {
-      return true;
-    }
+  scheduleMood(moodId) {
+    this.clearSequences();
+    const preset = MOOD_PRESETS[moodId] || MOOD_PRESETS.chill_jolly;
+    Tone.Transport.bpm.rampTo(preset.bpm, 0.25);
 
-    const token = ++this.sessionToken;
-    this.disposeNodes();
+    const chordSeq = new Tone.Sequence(
+      (time, chord) => {
+        if (chord) this.padSynth.triggerAttackRelease(chord, '2n', time, 0.7);
+      },
+      preset.chords,
+      '1m'
+    );
 
+    const bassSeq = new Tone.Sequence(
+      (time, note) => {
+        if (note) this.bassSynth.triggerAttackRelease(note, '2n', time, 0.75);
+      },
+      preset.bass,
+      '1m'
+    );
+
+    const melodySeq = new Tone.Sequence(
+      (time, note) => {
+        if (note) this.leadSynth.triggerAttackRelease(note, '8n', time, 0.6);
+      },
+      preset.melody,
+      '4n'
+    );
+
+    chordSeq.start(0);
+    bassSeq.start(0);
+    melodySeq.start(0);
+    this.sequences = [chordSeq, bassSeq, melodySeq];
+  }
+
+  async ensureRunning() {
     try {
-      await Tone.start();
+      this.initGraph();
+      if (Tone.context.state !== 'running') {
+        await Tone.start();
+      }
+      return Tone.context.state === 'running';
     } catch {
       return false;
     }
+  }
 
-    if (token !== this.sessionToken || Tone.getContext().state !== 'running') {
-      return false;
+  async start(moodId = this.currentMood) {
+    this.currentMood = moodId;
+    const ready = await this.ensureRunning();
+    if (!ready) return false;
+
+    this.scheduleMood(moodId);
+    if (Tone.Transport.state !== 'started') {
+      Tone.Transport.start('+0.05');
     }
-
     this.isPlaying = true;
-    const built = await this.buildGraphForMood(this.currentMood, token);
-    if (!built) {
-      this.isPlaying = false;
-      return false;
-    }
-
-    this.scheduleLoop(token);
     return true;
   }
 
   async setMood(moodId) {
-    if (!moodId || moodId === this.currentMood) return;
     this.currentMood = moodId;
-    if (!this.isPlaying) return;
-
-    const token = ++this.sessionToken;
-    this.disposeNodes();
-    const built = await this.buildGraphForMood(this.currentMood, token);
-    if (!built) return;
-    this.scheduleLoop(token);
+    if (!this.isPlaying) return this.start(moodId);
+    const ready = await this.ensureRunning();
+    if (!ready) return false;
+    this.scheduleMood(moodId);
+    return true;
   }
 
   stop() {
-    this.sessionToken += 1;
     this.isPlaying = false;
-    if (this.timer) {
-      clearTimeout(this.timer);
-      this.timer = null;
-    }
-    if (this.masterGain) {
-      try {
-        this.masterGain.gain.cancelScheduledValues(Tone.now());
-        this.masterGain.gain.rampTo(0, 0.08);
-      } catch {}
-    }
-    setTimeout(() => this.disposeNodes(), 110);
+    this.clearSequences();
+    try {
+      Tone.Transport.stop();
+      this.padSynth?.releaseAll();
+    } catch {}
+  }
+
+  async playPulse() {
+    const ready = await this.ensureRunning();
+    if (!ready) return;
+
+    const now = Tone.now() + 0.01;
+    // Heartbeat double-thump ("lub-dub") + subtle pulse chime
+    this.pulseSynth.triggerAttackRelease('C2', '16n', now, 0.9);
+    this.pulseSynth.triggerAttackRelease('G1', '16n', now + 0.13, 0.65);
+    this.pulsePing.triggerAttackRelease('E4', '16n', now + 0.02, 0.5);
+  }
+
+  async playFireworks() {
+    const ready = await this.ensureRunning();
+    if (!ready) return;
+
+    const now = Tone.now() + 0.02;
+
+    // 3 staggered aerial firework booms
+    this.boomSynth.triggerAttackRelease('E1', '4n', now, 0.95);
+    this.boomSynth.triggerAttackRelease('C1', '4n', now + 0.26, 0.85);
+    this.boomSynth.triggerAttackRelease('D1', '4n', now + 0.54, 0.9);
+
+    // Matching filtered burst tails
+    this.burstNoise.triggerAttackRelease('8n', now + 0.01, 0.85);
+    this.burstNoise.triggerAttackRelease('8n', now + 0.27, 0.75);
+    this.burstNoise.triggerAttackRelease('8n', now + 0.55, 0.85);
+
+    // Crisp falling sparkles (strictly increasing timestamps)
+    [0.12, 0.2, 0.39, 0.47, 0.68, 0.76, 0.86].forEach((offset, idx) => {
+      this.sparkleNoise.triggerAttackRelease('32n', now + offset, idx % 2 === 0 ? 0.65 : 0.45);
+    });
   }
 }

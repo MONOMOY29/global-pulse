@@ -32,6 +32,17 @@ import { MoodSynth, MOOD_OPTIONS } from './utils/moodAudio';
 
 const CHRONOLOGICAL_ORDER = ['auckland', 'sydney', 'tokyo', 'india', 'dubai', 'london', 'rio', 'nyc'];
 
+const STOP_COUNTRY_CODES = {
+  auckland: 'nz',
+  sydney: 'au',
+  tokyo: 'jp',
+  india: 'in',
+  dubai: 'ae',
+  london: 'gb',
+  rio: 'br',
+  nyc: 'us',
+};
+
 const STOP_VIBES = {
   auckland: { primary: '#00d4ff', secondary: '#6366f1', deep: '#050b24' },
   sydney: { primary: '#ff7b00', secondary: '#ff2a85', deep: '#1b0818' },
@@ -245,6 +256,20 @@ const CITY_HIGHLIGHTS = {
   ],
 };
 
+function CountryFlag({ stopId, fallback, className = 'w-6 h-4' }) {
+  const code = STOP_COUNTRY_CODES[stopId];
+  if (!code) return <span>{fallback}</span>;
+  return (
+    <img
+      src={`https://flagcdn.com/w40/${code}.png`}
+      srcSet={`https://flagcdn.com/w80/${code}.png 2x`}
+      alt={code.toUpperCase()}
+      loading="lazy"
+      className={`${className} rounded-[3px] object-cover shrink-0 shadow-sm border border-white/15`}
+    />
+  );
+}
+
 function AmbientParticles({ primary, secondary, durationScale = 1 }) {
   const particles = useMemo(
     () =>
@@ -439,7 +464,7 @@ function RadarCityRow({ stop, isActive, isPreviewed, onSelect, onHoverStart, onH
       }}
     >
       <div className="flex items-center gap-2.5 min-w-0">
-        <span className="text-lg shrink-0">{stop.flag}</span>
+        <CountryFlag stopId={stop.id} fallback={stop.flag} className="w-6 h-4" />
         <div className="min-w-0">
           <div className="text-xs font-semibold text-white truncate">{stop.city}</div>
           <div className="text-[10px] text-slate-400">
@@ -647,6 +672,9 @@ export default function App() {
   };
 
   const handleCitySelect = (stopId) => {
+    if (stopId !== activeStopId) {
+      synthRef.current?.playPulse();
+    }
     setActiveStopId(stopId);
   };
 
@@ -662,6 +690,7 @@ export default function App() {
   };
 
   const triggerFireworks = () => {
+    synthRef.current?.playFireworks();
     const colors = [vibe.primary, vibe.secondary, '#ffffff', '#fde047', '#38bdf8'];
 
     confetti({
@@ -831,7 +860,7 @@ export default function App() {
         <header className="relative z-40 flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-white/10">
           <div className="flex items-center gap-3">
             <div
-              className="w-11 h-11 rounded-2xl flex items-center justify-center text-2xl transition-all duration-500"
+              className="w-11 h-11 rounded-2xl flex items-center justify-center transition-all duration-500"
               style={{
                 background: `linear-gradient(135deg, ${vibe.primary}38, ${vibe.secondary}38)`,
                 border: `1px solid ${vibe.primary}77`,
@@ -839,7 +868,7 @@ export default function App() {
               }}
               title={`${previewStop.city}, ${previewStop.country}`}
             >
-              {previewStop.flag}
+              <CountryFlag stopId={previewStop.id} fallback={previewStop.flag} className="w-7 h-5" />
             </div>
             <div>
               <div className="flex items-center gap-2.5">
@@ -987,8 +1016,9 @@ export default function App() {
                 <div className="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-3 bg-white/[0.05] border-b border-white/10">
                   <div className="flex items-center gap-2 text-xs sm:text-sm min-w-0">
                     <Tv className="w-4 h-4 shrink-0" style={{ color: vibe.primary }} />
+                    <CountryFlag stopId={activeStop.id} fallback={activeStop.flag} className="w-5 h-3.5" />
                     <span className="font-semibold text-white truncate">
-                      {activeStop.flag} {activeStream.label || activeStop.city}
+                      {activeStream.label || activeStop.city}
                     </span>
                     <span className="text-slate-500 hidden sm:inline">•</span>
                     <span className="text-slate-300 hidden 2xl:inline-flex items-center gap-1 truncate">
@@ -1210,8 +1240,9 @@ export default function App() {
                       <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-200 border border-amber-400/30">
                         Live Stream Didn&apos;t Start Yet • Coming Soon
                       </span>
-                      <h2 className="text-lg sm:text-xl font-bold text-white">
-                        {activeStop.flag} {activeStream.label || activeStop.city}
+                      <h2 className="text-lg sm:text-xl font-bold text-white inline-flex items-center justify-center gap-2">
+                        <CountryFlag stopId={activeStop.id} fallback={activeStop.flag} className="w-6 h-4" />
+                        <span>{activeStream.label || activeStop.city}</span>
                       </h2>
                       <p className="text-xs sm:text-sm text-slate-300">
                         Broadcasters go live closer to midnight ({activeStop.utcLabel}). Arm a live
