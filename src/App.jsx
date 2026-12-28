@@ -1013,7 +1013,7 @@ export default function App() {
                 transition={{ duration: 0.25 }}
                 className="relative flex-1 flex flex-col rounded-3xl overflow-hidden bg-slate-950/90 border border-white/15 shadow-2xl"
               >
-                <div className="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-3 bg-white/[0.05] border-b border-white/10">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 px-4 sm:px-5 py-3 bg-white/[0.05] border-b border-white/10">
                   <div className="flex items-center gap-2 text-xs sm:text-sm min-w-0">
                     <Tv className="w-4 h-4 shrink-0" style={{ color: vibe.primary }} />
                     <CountryFlag stopId={activeStop.id} fallback={activeStop.flag} className="w-5 h-3.5" />
@@ -1027,7 +1027,7 @@ export default function App() {
                     </span>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                  <div className="flex flex-wrap items-center gap-1.5 w-full sm:w-auto sm:justify-end">
                     <button
                       type="button"
                       onClick={() => setStageMode('highlights')}
