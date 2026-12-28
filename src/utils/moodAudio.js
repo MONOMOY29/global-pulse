@@ -1,11 +1,10 @@
 export const MOOD_OPTIONS = [
   { id: 'chill_jolly', label: 'Chill Jolly' },
   { id: 'funk_party', label: 'Funk Party' },
-  { id: 'calm_energy', label: 'Calm Energy' },
+  { id: 'calm_energy', label: 'Lo-Fi Rhodes' },
   { id: 'crazy_nye', label: 'Crazy NYE' },
 ];
 
-// Note frequencies (Hz)
 const N = {
   C2: 65.41, D2: 73.42, E2: 82.41, F2: 87.31, G2: 98.0, A2: 110.0, B2: 123.47,
   C3: 130.81, D3: 146.83, E3: 164.81, F3: 174.61, G3: 196.0, A3: 220.0, B3: 246.94,
@@ -13,10 +12,11 @@ const N = {
   C5: 523.25, D5: 587.33, E5: 659.25, Fs5: 739.99, G5: 783.99, A5: 880.0, B5: 987.77,
 };
 
+const MUSIC_GAIN_TARGET = 0.62;
+
 const MOOD_CONFIGS = {
-  // Warm cozy music-box / electric-piano ballad
   chill_jolly: {
-    stepMs: 320, // ~94 BPM 8th notes
+    stepMs: 320,
     chords: [
       [N.C4, N.E4, N.G4, N.B4],
       [N.A3, N.C4, N.E4, N.G4],
@@ -27,9 +27,8 @@ const MOOD_CONFIGS = {
     melody: [N.E5, null, N.G5, null, N.A5, null, N.G5, N.E5, N.D5, null, N.C5, null, N.E5, null, N.D5, null],
   },
 
-  // Bouncy syncopated funk groove with snappy chords + soft groove percussion
   funk_party: {
-    stepMs: 135, // ~111 BPM 16th notes
+    stepMs: 135,
     chords: [
       [N.D4, N.F4, N.A4, N.C5],
       [N.G3, N.B3, N.D4, N.F4],
@@ -50,22 +49,31 @@ const MOOD_CONFIGS = {
     ],
   },
 
-  // Lush, floating ambient synthwave with gentle pulsing bass
+  // Replaced calm_energy with a smooth, crackle-free Lo-Fi Rhodes groove
   calm_energy: {
-    stepMs: 260, // ~115 BPM 8th notes
-    chords: [
-      [N.F3, N.A3, N.C4, N.E4],
-      [N.G3, N.B3, N.D4, N.G4],
-      [N.E3, N.G3, N.B3, N.D4],
-      [N.A3, N.C4, N.E4, N.G4],
+    stepMs: 285,
+    rhodesChords: [
+      [N.F3, N.C4, N.E4, N.A4],
+      [N.E3, N.B3, N.D4, N.G4],
+      [N.D3, N.A3, N.C4, N.F4],
+      [N.G3, N.D4, N.F4, N.B4],
     ],
-    bass: [N.F2, N.G2, N.E2, N.A2],
-    melody: [N.C5, N.E5, N.G5, null, N.E5, null, N.D5, N.C5, N.B4, N.D5, N.G5, null, N.E5, null, N.C5, null],
+    walkingBass: [
+      N.F2, null, N.A2, null, N.C3, null, N.A2, null,
+      N.E2, null, N.G2, null, N.B2, null, N.G2, null,
+      N.D2, null, N.F2, null, N.A2, null, N.F2, null,
+      N.G2, null, N.B2, null, N.D3, null, N.B2, null,
+    ],
+    rhodesLead: [
+      null, N.A4, null, N.G4, null, N.E4, null, null,
+      null, N.G4, null, N.D4, null, N.B3, null, null,
+      null, N.F4, null, N.E4, null, N.C4, null, null,
+      null, N.D4, null, N.B3, null, N.G3, null, null,
+    ],
   },
 
-  // High-energy 128 BPM festive NYE dance anthem
   crazy_nye: {
-    stepMs: 117, // ~128 BPM 16th notes
+    stepMs: 117,
     chords: [
       [N.E4, N.G4, N.B4, N.D5],
       [N.C4, N.E4, N.G4, N.B4],
@@ -103,31 +111,27 @@ export class MoodSynth {
 
     this.ctx = new AudioCtx();
 
-    // Smooth master compressor prevents any digital clipping or speaker crackle
     this.masterCompressor = this.ctx.createDynamicsCompressor();
-    this.masterCompressor.threshold.setValueAtTime(-16, this.ctx.currentTime);
-    this.masterCompressor.knee.setValueAtTime(18, this.ctx.currentTime);
-    this.masterCompressor.ratio.setValueAtTime(4, this.ctx.currentTime);
-    this.masterCompressor.attack.setValueAtTime(0.01, this.ctx.currentTime);
-    this.masterCompressor.release.setValueAtTime(0.15, this.ctx.currentTime);
+    this.masterCompressor.threshold.setValueAtTime(-9, this.ctx.currentTime);
+    this.masterCompressor.knee.setValueAtTime(28, this.ctx.currentTime);
+    this.masterCompressor.ratio.setValueAtTime(3, this.ctx.currentTime);
+    this.masterCompressor.attack.setValueAtTime(0.02, this.ctx.currentTime);
+    this.masterCompressor.release.setValueAtTime(0.22, this.ctx.currentTime);
     this.masterCompressor.connect(this.ctx.destination);
 
-    // Clean warm low-pass filter on music bus to remove harsh upper artifacts
     const musicFilter = this.ctx.createBiquadFilter();
     musicFilter.type = 'lowpass';
-    musicFilter.frequency.setValueAtTime(3800, this.ctx.currentTime);
+    musicFilter.frequency.setValueAtTime(3400, this.ctx.currentTime);
     musicFilter.connect(this.masterCompressor);
 
     this.musicBus = this.ctx.createGain();
-    this.musicBus.gain.setValueAtTime(0.32, this.ctx.currentTime);
+    this.musicBus.gain.setValueAtTime(MUSIC_GAIN_TARGET, this.ctx.currentTime);
     this.musicBus.connect(musicFilter);
 
-    // Separate SFX bus so fireworks & tab pulse stay loud and clear
     this.sfxBus = this.ctx.createGain();
-    this.sfxBus.gain.setValueAtTime(0.9, this.ctx.currentTime);
+    this.sfxBus.gain.setValueAtTime(0.92, this.ctx.currentTime);
     this.sfxBus.connect(this.masterCompressor);
 
-    // Pre-generate 2 seconds of smooth white noise once for fireworks
     const sampleRate = this.ctx.sampleRate;
     const length = sampleRate * 2;
     this.noiseBuffer = this.ctx.createBuffer(1, length, sampleRate);
@@ -150,8 +154,7 @@ export class MoodSynth {
     }
   }
 
-  // Click-free single tone helper
-  playTone({ freq, type = 'sine', start, duration, gain = 0.12, attack = 0.025, bus = this.musicBus }) {
+  playTone({ freq, type = 'sine', start, duration, gain = 0.14, attack = 0.03, bus = this.musicBus }) {
     if (!this.ctx || !freq) return;
     const osc = this.ctx.createOscillator();
     const env = this.ctx.createGain();
@@ -161,61 +164,59 @@ export class MoodSynth {
 
     env.gain.setValueAtTime(0.0001, start);
     env.gain.linearRampToValueAtTime(gain, start + attack);
-    env.gain.exponentialRampToValueAtTime(0.0001, start + Math.max(attack + 0.02, duration));
+    env.gain.exponentialRampToValueAtTime(0.0001, start + Math.max(attack + 0.03, duration));
 
     osc.connect(env);
     env.connect(bus);
 
     osc.start(start);
-    osc.stop(start + duration + 0.04);
+    osc.stop(start + duration + 0.05);
   }
 
-  // Soft, clean kick drum for Funk Party & Crazy NYE
-  playSoftKick(start, gain = 0.24) {
+  playSoftKick(start, gain = 0.28) {
     if (!this.ctx) return;
     const osc = this.ctx.createOscillator();
     const env = this.ctx.createGain();
 
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(135, start);
-    osc.frequency.exponentialRampToValueAtTime(48, start + 0.11);
+    osc.frequency.setValueAtTime(130, start);
+    osc.frequency.exponentialRampToValueAtTime(50, start + 0.12);
 
     env.gain.setValueAtTime(0.0001, start);
-    env.gain.linearRampToValueAtTime(gain, start + 0.006);
-    env.gain.exponentialRampToValueAtTime(0.0001, start + 0.16);
+    env.gain.linearRampToValueAtTime(gain, start + 0.01);
+    env.gain.exponentialRampToValueAtTime(0.0001, start + 0.18);
 
     osc.connect(env);
     env.connect(this.musicBus);
     osc.start(start);
-    osc.stop(start + 0.18);
+    osc.stop(start + 0.2);
   }
 
-  // Soft closed hat tick for rhythmic moods
-  playSoftHat(start, gain = 0.035) {
+  playSoftHat(start, gain = 0.03) {
     if (!this.ctx || !this.noiseBuffer) return;
     const src = this.ctx.createBufferSource();
     src.buffer = this.noiseBuffer;
 
     const filter = this.ctx.createBiquadFilter();
     filter.type = 'highpass';
-    filter.frequency.setValueAtTime(6500, start);
+    filter.frequency.setValueAtTime(5800, start);
 
     const env = this.ctx.createGain();
     env.gain.setValueAtTime(0.0001, start);
-    env.gain.linearRampToValueAtTime(gain, start + 0.003);
-    env.gain.exponentialRampToValueAtTime(0.0001, start + 0.045);
+    env.gain.linearRampToValueAtTime(gain, start + 0.008);
+    env.gain.exponentialRampToValueAtTime(0.0001, start + 0.055);
 
     src.connect(filter);
     filter.connect(env);
     env.connect(this.musicBus);
 
-    src.start(start, Math.random() * 0.5, 0.06);
+    src.start(start, Math.random() * 0.4, 0.07);
   }
 
   tick() {
     if (!this.isPlaying || !this.ctx || this.ctx.state !== 'running') return;
 
-    const now = this.ctx.currentTime + 0.03;
+    const now = this.ctx.currentTime + 0.04;
     const mood = this.currentMood;
     const cfg = MOOD_CONFIGS[mood] || MOOD_CONFIGS.chill_jolly;
     const s = this.step;
@@ -224,80 +225,76 @@ export class MoodSynth {
       const bar = Math.floor(s / 8) % cfg.chords.length;
       if (s % 8 === 0) {
         cfg.chords[bar].forEach((f) =>
-          this.playTone({ freq: f, type: 'sine', start: now, duration: 2.3, gain: 0.065, attack: 0.08 })
+          this.playTone({ freq: f, type: 'sine', start: now, duration: 2.3, gain: 0.085, attack: 0.09 })
         );
-        this.playTone({ freq: cfg.bass[bar], type: 'sine', start: now, duration: 2.2, gain: 0.14, attack: 0.05 });
+        this.playTone({ freq: cfg.bass[bar], type: 'sine', start: now, duration: 2.2, gain: 0.2, attack: 0.06 });
       }
       const mel = cfg.melody[s % cfg.melody.length];
       if (mel) {
-        this.playTone({ freq: mel, type: 'triangle', start: now, duration: 0.55, gain: 0.065, attack: 0.015 });
+        this.playTone({ freq: mel, type: 'triangle', start: now, duration: 0.55, gain: 0.095, attack: 0.02 });
       }
     } else if (mood === 'funk_party') {
       const stepInLoop = s % 32;
       const bar = Math.floor(stepInLoop / 8) % cfg.chords.length;
 
-      // Funky kick on 0, 6, 8, 14
       if (stepInLoop % 8 === 0 || stepInLoop % 8 === 6) {
-        this.playSoftKick(now, 0.24);
+        this.playSoftKick(now, 0.29);
       }
-      // Crisp light hat on every even 16th
       if (stepInLoop % 2 === 0) {
-        this.playSoftHat(now, stepInLoop % 4 === 2 ? 0.045 : 0.02);
+        this.playSoftHat(now, stepInLoop % 4 === 2 ? 0.04 : 0.018);
       }
-      // Syncopated chord stabs
       if (stepInLoop % 8 === 2 || stepInLoop % 8 === 5) {
         cfg.chords[bar].forEach((f) =>
-          this.playTone({ freq: f, type: 'triangle', start: now, duration: 0.22, gain: 0.05, attack: 0.01 })
+          this.playTone({ freq: f, type: 'triangle', start: now, duration: 0.24, gain: 0.07, attack: 0.018 })
         );
       }
       const bassNote = cfg.bassPattern[stepInLoop];
       if (bassNote) {
-        this.playTone({ freq: bassNote, type: 'triangle', start: now, duration: 0.22, gain: 0.16, attack: 0.01 });
+        this.playTone({ freq: bassNote, type: 'triangle', start: now, duration: 0.24, gain: 0.22, attack: 0.016 });
       }
       const mel = cfg.melody[stepInLoop];
       if (mel) {
-        this.playTone({ freq: mel, type: 'sine', start: now, duration: 0.24, gain: 0.08, attack: 0.01 });
+        this.playTone({ freq: mel, type: 'sine', start: now, duration: 0.26, gain: 0.115, attack: 0.016 });
       }
     } else if (mood === 'calm_energy') {
-      const bar = Math.floor(s / 8) % cfg.chords.length;
-      if (s % 8 === 0) {
-        cfg.chords[bar].forEach((f) =>
-          this.playTone({ freq: f, type: 'sine', start: now, duration: 2.0, gain: 0.06, attack: 0.14 })
+      const stepInLoop = s % 32;
+      const bar = Math.floor(stepInLoop / 8) % cfg.rhodesChords.length;
+
+      // Soft warm Rhodes chord at the top of each bar (zero noise bursts)
+      if (stepInLoop % 8 === 0) {
+        cfg.rhodesChords[bar].forEach((f) =>
+          this.playTone({ freq: f, type: 'sine', start: now, duration: 2.1, gain: 0.08, attack: 0.045 })
         );
       }
-      // Gentle steady eighth-note bass pulse
-      if (s % 2 === 0) {
-        this.playTone({ freq: cfg.bass[bar], type: 'sine', start: now, duration: 0.36, gain: 0.14, attack: 0.02 });
+      const bassNote = cfg.walkingBass[stepInLoop];
+      if (bassNote) {
+        this.playTone({ freq: bassNote, type: 'sine', start: now, duration: 0.48, gain: 0.2, attack: 0.03 });
       }
-      const mel = cfg.melody[s % cfg.melody.length];
-      if (mel) {
-        this.playTone({ freq: mel, type: 'sine', start: now, duration: 0.48, gain: 0.075, attack: 0.02 });
+      const leadNote = cfg.rhodesLead[stepInLoop];
+      if (leadNote) {
+        this.playTone({ freq: leadNote, type: 'triangle', start: now, duration: 0.52, gain: 0.095, attack: 0.025 });
       }
     } else if (mood === 'crazy_nye') {
       const stepInLoop = s % 32;
       const bar = Math.floor(stepInLoop / 8) % cfg.chords.length;
 
-      // Driving four-on-the-floor festival kick
       if (stepInLoop % 4 === 0) {
-        this.playSoftKick(now, 0.28);
+        this.playSoftKick(now, 0.32);
       }
-      // Off-beat energy hi-hat
       if (stepInLoop % 4 === 2) {
-        this.playSoftHat(now, 0.05);
+        this.playSoftHat(now, 0.042);
       }
-      // Off-beat pumping bass
       if (stepInLoop % 4 === 2) {
-        this.playTone({ freq: cfg.bass[bar], type: 'triangle', start: now, duration: 0.2, gain: 0.18, attack: 0.01 });
+        this.playTone({ freq: cfg.bass[bar], type: 'triangle', start: now, duration: 0.22, gain: 0.23, attack: 0.016 });
       }
-      // Festive uplifting chord hits
       if (stepInLoop % 8 === 0 || stepInLoop % 8 === 3 || stepInLoop % 8 === 6) {
         cfg.chords[bar].forEach((f) =>
-          this.playTone({ freq: f, type: 'triangle', start: now, duration: 0.28, gain: 0.055, attack: 0.012 })
+          this.playTone({ freq: f, type: 'triangle', start: now, duration: 0.3, gain: 0.075, attack: 0.018 })
         );
       }
       const mel = cfg.melody[stepInLoop];
       if (mel) {
-        this.playTone({ freq: mel, type: 'triangle', start: now, duration: 0.22, gain: 0.085, attack: 0.008 });
+        this.playTone({ freq: mel, type: 'triangle', start: now, duration: 0.24, gain: 0.12, attack: 0.015 });
       }
     }
 
@@ -318,7 +315,6 @@ export class MoodSynth {
     const ready = await this.ensureRunning();
     if (!ready) return false;
 
-    // Prevent double-restarting if already playing this exact mood
     if (this.isPlaying && this.currentMood === moodId && this.timerId) {
       return true;
     }
@@ -330,7 +326,7 @@ export class MoodSynth {
     const now = this.ctx.currentTime;
     this.musicBus.gain.cancelScheduledValues(now);
     this.musicBus.gain.setValueAtTime(this.musicBus.gain.value || 0.001, now);
-    this.musicBus.gain.linearRampToValueAtTime(0.32, now + 0.12);
+    this.musicBus.gain.linearRampToValueAtTime(MUSIC_GAIN_TARGET, now + 0.12);
 
     this.startLoop();
     return true;
@@ -346,7 +342,7 @@ export class MoodSynth {
 
     const now = this.ctx.currentTime;
     this.musicBus.gain.cancelScheduledValues(now);
-    this.musicBus.gain.setValueAtTime(0.32, now);
+    this.musicBus.gain.setValueAtTime(MUSIC_GAIN_TARGET, now);
 
     this.startLoop();
     return true;
@@ -366,7 +362,6 @@ export class MoodSynth {
     }
   }
 
-  // Clearly audible heartbeat ("lub-dub") + subtle pulse chime on country switch
   async playPulse() {
     const ready = await this.ensureRunning();
     if (!ready) return;
@@ -390,11 +385,9 @@ export class MoodSynth {
       osc.stop(now + offset + 0.2);
     };
 
-    // Tuned to 145Hz -> 72Hz so laptop & phone speakers reproduce it clearly
     beat(0, 148, 74, 0.65);
     beat(0.15, 124, 66, 0.48);
 
-    // Subtle glassy heartbeat pulse chime
     this.playTone({
       freq: 528,
       type: 'sine',
@@ -406,7 +399,6 @@ export class MoodSynth {
     });
   }
 
-  // Realistic 3-stage rocket fireworks: Launch whistle -> Sky burst -> Falling shower
   async playFireworks() {
     const ready = await this.ensureRunning();
     if (!ready || !this.noiseBuffer) return;
@@ -418,7 +410,6 @@ export class MoodSynth {
       const ascentDur = 0.56;
       const burstTime = t0 + ascentDur;
 
-      // 1) Rocket Launch Whoosh + Rising Whistle
       const whooshSrc = this.ctx.createBufferSource();
       whooshSrc.buffer = this.noiseBuffer;
       const whooshFilter = this.ctx.createBiquadFilter();
@@ -452,7 +443,6 @@ export class MoodSynth {
       whistle.start(t0);
       whistle.stop(burstTime + 0.02);
 
-      // 2) Sky Explosion / Burst (punchy mid-low boom + crisp blast)
       const boom = this.ctx.createOscillator();
       const boomEnv = this.ctx.createGain();
       boom.type = 'sine';
@@ -485,7 +475,6 @@ export class MoodSynth {
       blastEnv.connect(this.sfxBus);
       blastSrc.start(burstTime, Math.random() * 0.4, 0.75);
 
-      // 3) Falling Sparkle Shower (trailing shimmer + delicate crackling rain)
       const showerSrc = this.ctx.createBufferSource();
       showerSrc.buffer = this.noiseBuffer;
       const showerFilter = this.ctx.createBiquadFilter();
@@ -502,7 +491,6 @@ export class MoodSynth {
       showerEnv.connect(this.sfxBus);
       showerSrc.start(burstTime + 0.08, Math.random() * 0.3, 1.3);
 
-      // Individual glittering spark pops raining down
       for (let i = 0; i < 14; i++) {
         const popTime = burstTime + 0.12 + i * 0.075 + Math.random() * 0.04;
         const popSrc = this.ctx.createBufferSource();
@@ -526,7 +514,6 @@ export class MoodSynth {
       }
     };
 
-    // Launch two staggered sky rockets for a full NYE finale feel
     launchRocket(0, 620, 1850, 165);
     launchRocket(0.32, 540, 1620, 145);
   }
