@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { Component, useState, useEffect, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import confetti from 'canvas-confetti';
 import {
@@ -256,32 +256,130 @@ const CITY_HIGHLIGHTS = {
   ],
 };
 
+class GlobalPulseErrorBoundary extends Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false };
+  }
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  componentDidCatch() {}
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-6">
+          <div className="max-w-md w-full rounded-3xl border border-white/15 bg-white/[0.05] p-6 text-center space-y-4">
+            <h1 className="text-xl font-bold text-white">Global Pulse • New Year 2027</h1>
+            <p className="text-sm text-slate-300">
+              Something hiccuped while rendering the lounge. Tap below to reload cleanly.
+            </p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="px-5 py-2.5 rounded-xl bg-amber-400 text-slate-950 font-bold text-sm cursor-pointer"
+            >
+              Reload Lounge
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+function usePrefersReducedMotion() {
+  const [reduced, setReduced] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    setReduced(mq.matches);
+    const onChange = (e) => setReduced(e.matches);
+    mq.addEventListener?.('change', onChange);
+    return () => mq.removeEventListener?.('change', onChange);
+  }, []);
+
+  return reduced;
+}
+
 function CountryFlag({ stopId, fallback, className = 'w-6 h-4' }) {
   const code = STOP_COUNTRY_CODES[stopId];
-  if (!code) return <span>{fallback}</span>;
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [stopId]);
+
+  if (!code || failed) {
+    return (
+      <span
+        className={`${className} inline-flex items-center justify-center rounded-[3px] bg-white/15 border border-white/20 text-[9px] font-bold uppercase text-white shrink-0`}
+      >
+        {code ? code.toUpperCase() : fallback || 'GL'}
+      </span>
+    );
+  }
+
   return (
     <img
       src={`https://flagcdn.com/w40/${code}.png`}
       srcSet={`https://flagcdn.com/w80/${code}.png 2x`}
       alt={code.toUpperCase()}
       loading="lazy"
+      onError={() => setFailed(true)}
       className={`${className} rounded-[3px] object-cover shrink-0 shadow-sm border border-white/15`}
     />
   );
 }
 
-function AmbientParticles({ primary, secondary, durationScale = 1 }) {
+function SafeImage({ src, alt, className, primary = '#ff7a00', secondary = '#10b981' }) {
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
+
+  if (!src || failed) {
+    return (
+      <div
+        aria-label={alt}
+        className={className}
+        style={{
+          background: `linear-gradient(135deg, ${primary}44, ${secondary}44, #090d1f)`,
+        }}
+      />
+    );
+  }
+
+  return (
+    <img
+      src={src}
+      alt={alt}
+      loading="lazy"
+      onError={() => setFailed(true)}
+      className={className}
+    />
+  );
+}
+
+function AmbientParticles({ primary, secondary, durationScale = 1, compact = false }) {
+  const count = compact ? 14 : 24;
   const particles = useMemo(
     () =>
-      Array.from({ length: 28 }, (_, i) => ({
+      Array.from({ length: count }, (_, i) => ({
         id: i,
-        left: `${(i * 3.7) % 100}%`,
+        left: `${(i * (100 / count)) % 100}%`,
         size: 3 + (i % 4),
         duration: (8 + (i % 7) * 1.8) * durationScale,
         delay: (i % 6) * 1.1,
         color: i % 2 === 0 ? primary : secondary,
       })),
-    [primary, secondary, durationScale]
+    [primary, secondary, durationScale, count]
   );
 
   return (
@@ -315,30 +413,34 @@ function AmbientParticles({ primary, secondary, durationScale = 1 }) {
   );
 }
 
-function WeatherOverlay({ mode, primary, secondary, durationScale = 1 }) {
+function WeatherOverlay({ mode, primary, secondary, durationScale = 1, reducedMotion = false }) {
+  const isCompact = typeof window !== 'undefined' && window.innerWidth < 768;
+
   const snowFlakes = useMemo(
     () =>
-      Array.from({ length: 24 }, (_, i) => ({
+      Array.from({ length: isCompact ? 14 : 22 }, (_, i) => ({
         id: i,
-        left: `${(i * 4.2) % 100}%`,
+        left: `${(i * 4.5) % 100}%`,
         size: 4 + (i % 5),
         duration: (7 + (i % 6) * 1.5) * durationScale,
         delay: (i % 7) * 0.9,
       })),
-    [durationScale]
+    [durationScale, isCompact]
   );
 
   const rainDrops = useMemo(
     () =>
-      Array.from({ length: 28 }, (_, i) => ({
+      Array.from({ length: isCompact ? 16 : 26 }, (_, i) => ({
         id: i,
-        left: `${(i * 3.6) % 100}%`,
+        left: `${(i * 3.8) % 100}%`,
         height: 18 + (i % 4) * 8,
         duration: (0.75 + (i % 5) * 0.14) * durationScale,
         delay: (i % 8) * 0.18,
       })),
-    [durationScale]
+    [durationScale, isCompact]
   );
+
+  if (reducedMotion) return null;
 
   if (mode === 'snow') {
     return (
@@ -400,10 +502,18 @@ function WeatherOverlay({ mode, primary, secondary, durationScale = 1 }) {
     );
   }
 
-  return <AmbientParticles primary={primary} secondary={secondary} durationScale={durationScale} />;
+  return (
+    <AmbientParticles
+      primary={primary}
+      secondary={secondary}
+      durationScale={durationScale}
+      compact={isCompact}
+    />
+  );
 }
 
 function CountdownUnit({ value, label, primary, secondary }) {
+  const safeVal = Number.isFinite(value) ? Math.max(0, value) : 0;
   return (
     <div
       className="relative overflow-hidden flex flex-col items-center rounded-2xl px-2.5 py-2.5 border border-white/15 backdrop-blur-xl"
@@ -419,7 +529,7 @@ function CountdownUnit({ value, label, primary, secondary }) {
           WebkitTextFillColor: 'transparent',
         }}
       >
-        {String(value).padStart(2, '0')}
+        {String(safeVal).padStart(2, '0')}
       </span>
       <span className="text-[10px] uppercase tracking-widest text-slate-300/80 mt-0.5">
         {label}
@@ -445,6 +555,7 @@ function RadarCityRow({ stop, isActive, isPreviewed, onSelect, onHoverStart, onH
 
   return (
     <button
+      type="button"
       onClick={() => onSelect(stop.id)}
       onMouseEnter={() => onHoverStart(stop.id)}
       onMouseLeave={onHoverEnd}
@@ -559,7 +670,8 @@ function MoodDropdown({ value, onChange, vibe, disabled }) {
   );
 }
 
-export default function App() {
+function GlobalPulseApp() {
+  const reducedMotion = usePrefersReducedMotion();
   const [selectedEventId] = useState(eventsData.activeEventId);
   const currentEvent = useMemo(
     () => eventsData.events.find((e) => e.id === selectedEventId) || eventsData.events[0],
@@ -600,7 +712,7 @@ export default function App() {
 
   const streams = activeStop.streams || [];
   const activeStream = streams[streamIndex] || streams[0] || {};
-  const watchUrl = activeStream.watchUrl || activeStop.channelUrl;
+  const watchUrl = activeStream.watchUrl || activeStop.channelUrl || 'https://www.youtube.com/live';
 
   const vibeStopId = hoveredStopId || activeStop.id;
   const previewStop = useMemo(
@@ -619,6 +731,11 @@ export default function App() {
 
   const lighting = MOOD_LIGHTING[musicMood] || MOOD_LIGHTING.chill_jolly;
   const speedScale = musicEnabled ? lighting.auroraDuration / 14 : 1;
+
+  const showToast = (msg) => {
+    setToastMsg(msg);
+    setTimeout(() => setToastMsg((prev) => (prev === msg ? '' : prev)), 3500);
+  };
 
   useEffect(() => {
     setStreamIndex(0);
@@ -681,78 +798,83 @@ export default function App() {
   const toggleNotify = () => {
     const next = !notifyArmed;
     setNotifyArmed(next);
-    setToastMsg(
+    showToast(
       next
         ? `Live alert armed for ${activeStop.city}! We will ping you the moment the stream goes live.`
         : 'Live alert turned off.'
     );
-    setTimeout(() => setToastMsg(''), 3500);
   };
 
   const triggerFireworks = () => {
     synthRef.current?.playFireworks();
+    if (reducedMotion) return;
+
     const colors = [vibe.primary, vibe.secondary, '#ffffff', '#fde047', '#38bdf8'];
+    const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
+    const scale = isMobile ? 0.6 : 1;
 
-    confetti({
-      particleCount: 85,
-      angle: 62,
-      spread: 90,
-      startVelocity: 62,
-      gravity: 0.85,
-      origin: { x: 0.02, y: 0.96 },
-      colors,
-    });
-    confetti({
-      particleCount: 85,
-      angle: 118,
-      spread: 90,
-      startVelocity: 62,
-      gravity: 0.85,
-      origin: { x: 0.98, y: 0.96 },
-      colors,
-    });
+    try {
+      confetti({
+        particleCount: Math.round(85 * scale),
+        angle: 62,
+        spread: 90,
+        startVelocity: 62,
+        gravity: 0.85,
+        origin: { x: 0.02, y: 0.96 },
+        colors,
+      });
+      confetti({
+        particleCount: Math.round(85 * scale),
+        angle: 118,
+        spread: 90,
+        startVelocity: 62,
+        gravity: 0.85,
+        origin: { x: 0.98, y: 0.96 },
+        colors,
+      });
 
-    setTimeout(() => {
-      confetti({
-        particleCount: 95,
-        angle: 90,
-        spread: 145,
-        startVelocity: 58,
-        decay: 0.92,
-        gravity: 0.78,
-        origin: { x: 0.5, y: 0.55 },
-        colors,
-      });
-      confetti({
-        particleCount: 55,
-        angle: 75,
-        spread: 85,
-        startVelocity: 55,
-        origin: { x: 0.28, y: 0.88 },
-        colors,
-      });
-      confetti({
-        particleCount: 55,
-        angle: 105,
-        spread: 85,
-        startVelocity: 55,
-        origin: { x: 0.72, y: 0.88 },
-        colors,
-      });
-    }, 180);
+      setTimeout(() => {
+        confetti({
+          particleCount: Math.round(95 * scale),
+          angle: 90,
+          spread: 145,
+          startVelocity: 58,
+          decay: 0.92,
+          gravity: 0.78,
+          origin: { x: 0.5, y: 0.55 },
+          colors,
+        });
+        confetti({
+          particleCount: Math.round(55 * scale),
+          angle: 75,
+          spread: 85,
+          startVelocity: 55,
+          origin: { x: 0.28, y: 0.88 },
+          colors,
+        });
+        confetti({
+          particleCount: Math.round(55 * scale),
+          angle: 105,
+          spread: 85,
+          startVelocity: 55,
+          origin: { x: 0.72, y: 0.88 },
+          colors,
+        });
+      }, 180);
 
-    setTimeout(() => {
-      confetti({
-        particleCount: 70,
-        angle: 90,
-        spread: 160,
-        startVelocity: 42,
-        ticks: 260,
-        gravity: 0.65,
-        origin: { x: 0.5, y: 0.12 },
-        colors,
-      });
-    }, 420);
+      setTimeout(() => {
+        confetti({
+          particleCount: Math.round(70 * scale),
+          angle: 90,
+          spread: 160,
+          startVelocity: 42,
+          ticks: 260,
+          gravity: 0.65,
+          origin: { x: 0.5, y: 0.12 },
+          colors,
+        });
+      }, 420);
+    } catch {}
   };
 
   const handleShare = async () => {
@@ -766,12 +888,21 @@ export default function App() {
         return;
       }
     } catch {}
-    await navigator.clipboard.writeText(window.location.href);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(window.location.href);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+        return;
+      }
+    } catch {}
+
+    showToast('Copy the page URL from your browser address bar to share!');
   };
 
   const handleMouseMove = (e) => {
+    if (reducedMotion) return;
     const rect = e.currentTarget.getBoundingClientRect();
     setPointer({
       x: ((e.clientX - rect.left) / rect.width) * 100,
@@ -800,7 +931,7 @@ export default function App() {
       <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
         <motion.div
           animate={{
-            opacity: musicEnabled && audioUnlocked ? lighting.pulseOpacity : 0.45,
+            opacity: !reducedMotion && musicEnabled && audioUnlocked ? lighting.pulseOpacity : 0.45,
             background: `radial-gradient(circle at ${pointer.x}% ${pointer.y}%, ${vibe.primary}58 0%, transparent 38%), radial-gradient(circle at 18% 18%, ${vibe.primary}50 0%, transparent 56%), radial-gradient(circle at 84% 24%, ${vibe.secondary}4d 0%, transparent 58%)`,
           }}
           transition={{
@@ -822,7 +953,7 @@ export default function App() {
           viewBox="0 0 1440 420"
           preserveAspectRatio="none"
           style={{ animationDuration: `${lighting.waveDuration}s` }}
-          className="absolute inset-x-0 bottom-0 h-[44vh] w-full opacity-45 animate-wave"
+          className={`absolute inset-x-0 bottom-0 h-[44vh] w-full opacity-45 ${reducedMotion ? '' : 'animate-wave'}`}
         >
           <path
             d="M0,192 C240,96 420,288 720,192 C1020,96 1220,280 1440,176 L1440,420 L0,420 Z"
@@ -840,6 +971,7 @@ export default function App() {
         primary={vibe.primary}
         secondary={vibe.secondary}
         durationScale={speedScale}
+        reducedMotion={reducedMotion}
       />
 
       <AnimatePresence>
@@ -850,8 +982,8 @@ export default function App() {
             exit={{ opacity: 0, y: -16 }}
             className="fixed top-4 left-1/2 -translate-x-1/2 z-[999] px-4 py-2.5 rounded-2xl bg-slate-950/90 border border-white/20 text-xs sm:text-sm text-white shadow-2xl backdrop-blur-xl flex items-center gap-2"
           >
-            <BellRing className="w-4 h-4" style={{ color: vibe.primary }} />
-            {toastMsg}
+            <BellRing className="w-4 h-4 shrink-0" style={{ color: vibe.primary }} />
+            <span>{toastMsg}</span>
           </motion.div>
         )}
       </AnimatePresence>
@@ -1010,7 +1142,7 @@ export default function App() {
                 initial={{ opacity: 0, scale: 0.985 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.985 }}
-                transition={{ duration: 0.25 }}
+                transition={{ duration: reducedMotion ? 0 : 0.25 }}
                 className="relative flex-1 flex flex-col rounded-3xl overflow-hidden bg-slate-950/90 border border-white/15 shadow-2xl"
               >
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 px-4 sm:px-5 py-3 bg-white/[0.05] border-b border-white/10">
@@ -1074,7 +1206,7 @@ export default function App() {
                     <a
                       href={watchUrl}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener noreferrer"
                       className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-600/85 hover:bg-rose-600 text-xs font-semibold text-white transition"
                     >
                       YouTube Live
@@ -1084,9 +1216,11 @@ export default function App() {
                 </div>
 
                 <div className="relative flex-1 min-h-[340px] sm:min-h-[380px] w-full bg-slate-950 flex flex-col justify-between overflow-hidden">
-                  <img
+                  <SafeImage
                     src={(selectedArchiveItem || highlights[0]).image}
                     alt={activeStop.city}
+                    primary={vibe.primary}
+                    secondary={vibe.secondary}
                     className="absolute inset-0 w-full h-full object-cover opacity-35 scale-105 transition-all duration-700"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/65 to-slate-950/35" />
@@ -1113,7 +1247,7 @@ export default function App() {
                             <a
                               href={selectedArchiveItem.url}
                               target="_blank"
-                              rel="noreferrer"
+                              rel="noopener noreferrer"
                               className="inline-flex items-center gap-1 font-semibold text-rose-300 hover:text-rose-200"
                             >
                               Watch <ExternalLink className="w-3 h-3" />
@@ -1131,7 +1265,7 @@ export default function App() {
                       </div>
 
                       <div className="relative z-10 pb-5 overflow-hidden">
-                        <div className="animate-filmstrip gap-3 px-4">
+                        <div className={`${reducedMotion ? 'flex overflow-x-auto' : 'animate-filmstrip'} gap-3 px-4`}>
                           {[...highlights, ...highlights].map((item, i) => (
                             <button
                               type="button"
@@ -1143,9 +1277,11 @@ export default function App() {
                               className="group w-56 sm:w-64 shrink-0 rounded-2xl overflow-hidden border border-white/15 hover:border-white/40 bg-slate-900/85 backdrop-blur-md shadow-lg text-left transition cursor-pointer"
                             >
                               <div className="relative h-28 sm:h-32 w-full overflow-hidden">
-                                <img
+                                <SafeImage
                                   src={item.image}
                                   alt={item.title}
+                                  primary={vibe.primary}
+                                  secondary={vibe.secondary}
                                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                                 />
                                 <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-950/85 text-[10px] font-semibold text-white border border-white/15">
@@ -1208,13 +1344,15 @@ export default function App() {
                             key={item.id}
                             href={item.url}
                             target="_blank"
-                            rel="noreferrer"
+                            rel="noopener noreferrer"
                             className="group rounded-2xl overflow-hidden border border-white/15 hover:border-white/40 bg-slate-900/85 backdrop-blur-md transition"
                           >
                             <div className="h-24 w-full overflow-hidden">
-                              <img
+                              <SafeImage
                                 src={item.image}
                                 alt={item.title}
+                                primary={vibe.primary}
+                                secondary={vibe.secondary}
                                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                               />
                             </div>
@@ -1327,5 +1465,13 @@ export default function App() {
         <span>Built by Monomoy Dikshit • UTC+13 to UTC-5</span>
       </footer>
     </div>
+  );
+}
+
+export default function App() {
+  return (
+    <GlobalPulseErrorBoundary>
+      <GlobalPulseApp />
+    </GlobalPulseErrorBoundary>
   );
 }

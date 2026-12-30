@@ -49,7 +49,6 @@ const MOOD_CONFIGS = {
     ],
   },
 
-  // Replaced calm_energy with a smooth, crackle-free Lo-Fi Rhodes groove
   calm_energy: {
     stepMs: 285,
     rhodesChords: [
@@ -102,50 +101,73 @@ export class MoodSynth {
     this.currentMood = 'chill_jolly';
     this.timerId = null;
     this.step = 0;
+
+    this.lastTickMs = 0;
+    this.lastPulseMs = 0;
+    this.lastFireworkMs = 0;
+    this.visibilityBound = false;
+
+    this.handleVisibilityChange = () => {
+      if (typeof document !== 'undefined' && !document.hidden && this.isPlaying) {
+        this.ensureRunning();
+      }
+    };
   }
 
   init() {
-    if (this.ctx) return;
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return;
+    if (this.ctx && this.ctx.state !== 'closed') return true;
+    try {
+      const AudioCtx =
+        typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext);
+      if (!AudioCtx) return false;
 
-    this.ctx = new AudioCtx();
+      this.ctx = new AudioCtx();
 
-    this.masterCompressor = this.ctx.createDynamicsCompressor();
-    this.masterCompressor.threshold.setValueAtTime(-9, this.ctx.currentTime);
-    this.masterCompressor.knee.setValueAtTime(28, this.ctx.currentTime);
-    this.masterCompressor.ratio.setValueAtTime(3, this.ctx.currentTime);
-    this.masterCompressor.attack.setValueAtTime(0.02, this.ctx.currentTime);
-    this.masterCompressor.release.setValueAtTime(0.22, this.ctx.currentTime);
-    this.masterCompressor.connect(this.ctx.destination);
+      this.masterCompressor = this.ctx.createDynamicsCompressor();
+      this.masterCompressor.threshold.setValueAtTime(-9, this.ctx.currentTime);
+      this.masterCompressor.knee.setValueAtTime(28, this.ctx.currentTime);
+      this.masterCompressor.ratio.setValueAtTime(3, this.ctx.currentTime);
+      this.masterCompressor.attack.setValueAtTime(0.02, this.ctx.currentTime);
+      this.masterCompressor.release.setValueAtTime(0.22, this.ctx.currentTime);
+      this.masterCompressor.connect(this.ctx.destination);
 
-    const musicFilter = this.ctx.createBiquadFilter();
-    musicFilter.type = 'lowpass';
-    musicFilter.frequency.setValueAtTime(3400, this.ctx.currentTime);
-    musicFilter.connect(this.masterCompressor);
+      const musicFilter = this.ctx.createBiquadFilter();
+      musicFilter.type = 'lowpass';
+      musicFilter.frequency.setValueAtTime(3400, this.ctx.currentTime);
+      musicFilter.connect(this.masterCompressor);
 
-    this.musicBus = this.ctx.createGain();
-    this.musicBus.gain.setValueAtTime(MUSIC_GAIN_TARGET, this.ctx.currentTime);
-    this.musicBus.connect(musicFilter);
+      this.musicBus = this.ctx.createGain();
+      this.musicBus.gain.setValueAtTime(MUSIC_GAIN_TARGET, this.ctx.currentTime);
+      this.musicBus.connect(musicFilter);
 
-    this.sfxBus = this.ctx.createGain();
-    this.sfxBus.gain.setValueAtTime(0.92, this.ctx.currentTime);
-    this.sfxBus.connect(this.masterCompressor);
+      this.sfxBus = this.ctx.createGain();
+      this.sfxBus.gain.setValueAtTime(0.92, this.ctx.currentTime);
+      this.sfxBus.connect(this.masterCompressor);
 
-    const sampleRate = this.ctx.sampleRate;
-    const length = sampleRate * 2;
-    this.noiseBuffer = this.ctx.createBuffer(1, length, sampleRate);
-    const data = this.noiseBuffer.getChannelData(0);
-    for (let i = 0; i < length; i++) {
-      data[i] = Math.random() * 2 - 1;
+      const sampleRate = this.ctx.sampleRate || 44100;
+      const length = Math.floor(sampleRate * 2);
+      this.noiseBuffer = this.ctx.createBuffer(1, length, sampleRate);
+      const data = this.noiseBuffer.getChannelData(0);
+      for (let i = 0; i < length; i++) {
+        data[i] = Math.random() * 2 - 1;
+      }
+
+      if (!this.visibilityBound && typeof document !== 'undefined') {
+        document.addEventListener('visibilitychange', this.handleVisibilityChange);
+        this.visibilityBound = true;
+      }
+
+      return true;
+    } catch {
+      this.ctx = null;
+      return false;
     }
   }
 
   async ensureRunning() {
     try {
-      this.init();
-      if (!this.ctx) return false;
-      if (this.ctx.state === 'suspended') {
+      if (!this.init() || !this.ctx) return false;
+      if (this.ctx.state === 'suspended' || this.ctx.state === 'interrupted') {
         await this.ctx.resume();
       }
       return this.ctx.state === 'running';
@@ -154,71 +176,94 @@ export class MoodSynth {
     }
   }
 
+  safeDisconnect(...nodes) {
+    nodes.forEach((n) => {
+      try {
+        n?.disconnect();
+      } catch {}
+    });
+  }
+
   playTone({ freq, type = 'sine', start, duration, gain = 0.14, attack = 0.03, bus = this.musicBus }) {
-    if (!this.ctx || !freq) return;
-    const osc = this.ctx.createOscillator();
-    const env = this.ctx.createGain();
+    if (!this.ctx || !bus || !Number.isFinite(freq) || freq <= 0) return;
+    try {
+      const osc = this.ctx.createOscillator();
+      const env = this.ctx.createGain();
 
-    osc.type = type;
-    osc.frequency.setValueAtTime(freq, start);
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, start);
 
-    env.gain.setValueAtTime(0.0001, start);
-    env.gain.linearRampToValueAtTime(gain, start + attack);
-    env.gain.exponentialRampToValueAtTime(0.0001, start + Math.max(attack + 0.03, duration));
+      env.gain.setValueAtTime(0.0001, start);
+      env.gain.linearRampToValueAtTime(gain, start + attack);
+      env.gain.exponentialRampToValueAtTime(0.0001, start + Math.max(attack + 0.03, duration));
 
-    osc.connect(env);
-    env.connect(bus);
+      osc.connect(env);
+      env.connect(bus);
 
-    osc.start(start);
-    osc.stop(start + duration + 0.05);
+      osc.onended = () => this.safeDisconnect(osc, env);
+      osc.start(start);
+      osc.stop(start + duration + 0.05);
+    } catch {}
   }
 
   playSoftKick(start, gain = 0.28) {
-    if (!this.ctx) return;
-    const osc = this.ctx.createOscillator();
-    const env = this.ctx.createGain();
+    if (!this.ctx || !this.musicBus) return;
+    try {
+      const osc = this.ctx.createOscillator();
+      const env = this.ctx.createGain();
 
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(130, start);
-    osc.frequency.exponentialRampToValueAtTime(50, start + 0.12);
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(130, start);
+      osc.frequency.exponentialRampToValueAtTime(50, start + 0.12);
 
-    env.gain.setValueAtTime(0.0001, start);
-    env.gain.linearRampToValueAtTime(gain, start + 0.01);
-    env.gain.exponentialRampToValueAtTime(0.0001, start + 0.18);
+      env.gain.setValueAtTime(0.0001, start);
+      env.gain.linearRampToValueAtTime(gain, start + 0.01);
+      env.gain.exponentialRampToValueAtTime(0.0001, start + 0.18);
 
-    osc.connect(env);
-    env.connect(this.musicBus);
-    osc.start(start);
-    osc.stop(start + 0.2);
+      osc.connect(env);
+      env.connect(this.musicBus);
+      osc.onended = () => this.safeDisconnect(osc, env);
+      osc.start(start);
+      osc.stop(start + 0.2);
+    } catch {}
   }
 
   playSoftHat(start, gain = 0.03) {
-    if (!this.ctx || !this.noiseBuffer) return;
-    const src = this.ctx.createBufferSource();
-    src.buffer = this.noiseBuffer;
+    if (!this.ctx || !this.noiseBuffer || !this.musicBus) return;
+    try {
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
 
-    const filter = this.ctx.createBiquadFilter();
-    filter.type = 'highpass';
-    filter.frequency.setValueAtTime(5800, start);
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'highpass';
+      filter.frequency.setValueAtTime(5800, start);
 
-    const env = this.ctx.createGain();
-    env.gain.setValueAtTime(0.0001, start);
-    env.gain.linearRampToValueAtTime(gain, start + 0.008);
-    env.gain.exponentialRampToValueAtTime(0.0001, start + 0.055);
+      const env = this.ctx.createGain();
+      env.gain.setValueAtTime(0.0001, start);
+      env.gain.linearRampToValueAtTime(gain, start + 0.008);
+      env.gain.exponentialRampToValueAtTime(0.0001, start + 0.055);
 
-    src.connect(filter);
-    filter.connect(env);
-    env.connect(this.musicBus);
+      src.connect(filter);
+      filter.connect(env);
+      env.connect(this.musicBus);
 
-    src.start(start, Math.random() * 0.4, 0.07);
+      src.onended = () => this.safeDisconnect(src, filter, env);
+      src.start(start, Math.random() * 0.4, 0.07);
+    } catch {}
   }
 
   tick() {
     if (!this.isPlaying || !this.ctx || this.ctx.state !== 'running') return;
 
-    const now = this.ctx.currentTime + 0.04;
     const mood = this.currentMood;
     const cfg = MOOD_CONFIGS[mood] || MOOD_CONFIGS.chill_jolly;
+
+    // Guard against browser wake-up catch-up bursts that cause crackling
+    const nowMs = performance.now();
+    if (nowMs - this.lastTickMs < cfg.stepMs * 0.65) return;
+    this.lastTickMs = nowMs;
+
+    const now = this.ctx.currentTime + 0.04;
     const s = this.step;
 
     if (mood === 'chill_jolly') {
@@ -260,7 +305,6 @@ export class MoodSynth {
       const stepInLoop = s % 32;
       const bar = Math.floor(stepInLoop / 8) % cfg.rhodesChords.length;
 
-      // Soft warm Rhodes chord at the top of each bar (zero noise bursts)
       if (stepInLoop % 8 === 0) {
         cfg.rhodesChords[bar].forEach((f) =>
           this.playTone({ freq: f, type: 'sine', start: now, duration: 2.1, gain: 0.08, attack: 0.045 })
@@ -307,6 +351,7 @@ export class MoodSynth {
       this.timerId = null;
     }
     const cfg = MOOD_CONFIGS[this.currentMood] || MOOD_CONFIGS.chill_jolly;
+    this.lastTickMs = 0;
     this.tick();
     this.timerId = setInterval(() => this.tick(), cfg.stepMs);
   }
@@ -319,30 +364,34 @@ export class MoodSynth {
       return true;
     }
 
-    this.currentMood = moodId;
+    this.currentMood = MOOD_CONFIGS[moodId] ? moodId : 'chill_jolly';
     this.step = 0;
     this.isPlaying = true;
 
-    const now = this.ctx.currentTime;
-    this.musicBus.gain.cancelScheduledValues(now);
-    this.musicBus.gain.setValueAtTime(this.musicBus.gain.value || 0.001, now);
-    this.musicBus.gain.linearRampToValueAtTime(MUSIC_GAIN_TARGET, now + 0.12);
+    try {
+      const now = this.ctx.currentTime;
+      this.musicBus.gain.cancelScheduledValues(now);
+      this.musicBus.gain.setValueAtTime(Math.max(0.001, this.musicBus.gain.value || 0.001), now);
+      this.musicBus.gain.linearRampToValueAtTime(MUSIC_GAIN_TARGET, now + 0.12);
+    } catch {}
 
     this.startLoop();
     return true;
   }
 
   async setMood(moodId) {
-    this.currentMood = moodId;
+    this.currentMood = MOOD_CONFIGS[moodId] ? moodId : 'chill_jolly';
     const ready = await this.ensureRunning();
     if (!ready) return false;
 
     this.step = 0;
     this.isPlaying = true;
 
-    const now = this.ctx.currentTime;
-    this.musicBus.gain.cancelScheduledValues(now);
-    this.musicBus.gain.setValueAtTime(MUSIC_GAIN_TARGET, now);
+    try {
+      const now = this.ctx.currentTime;
+      this.musicBus.gain.cancelScheduledValues(now);
+      this.musicBus.gain.setValueAtTime(MUSIC_GAIN_TARGET, now);
+    } catch {}
 
     this.startLoop();
     return true;
@@ -354,35 +403,44 @@ export class MoodSynth {
       clearInterval(this.timerId);
       this.timerId = null;
     }
-    if (this.ctx && this.musicBus) {
-      const now = this.ctx.currentTime;
-      this.musicBus.gain.cancelScheduledValues(now);
-      this.musicBus.gain.setValueAtTime(this.musicBus.gain.value || 0.001, now);
-      this.musicBus.gain.linearRampToValueAtTime(0.0001, now + 0.08);
-    }
+    try {
+      if (this.ctx && this.musicBus && this.ctx.state !== 'closed') {
+        const now = this.ctx.currentTime;
+        this.musicBus.gain.cancelScheduledValues(now);
+        this.musicBus.gain.setValueAtTime(Math.max(0.001, this.musicBus.gain.value || 0.001), now);
+        this.musicBus.gain.linearRampToValueAtTime(0.0001, now + 0.08);
+      }
+    } catch {}
   }
 
   async playPulse() {
+    const nowMs = performance.now();
+    if (nowMs - this.lastPulseMs < 120) return;
+    this.lastPulseMs = nowMs;
+
     const ready = await this.ensureRunning();
-    if (!ready) return;
+    if (!ready || !this.sfxBus) return;
 
     const now = this.ctx.currentTime + 0.01;
 
     const beat = (offset, startFreq, endFreq, peakGain) => {
-      const osc = this.ctx.createOscillator();
-      const env = this.ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(startFreq, now + offset);
-      osc.frequency.exponentialRampToValueAtTime(endFreq, now + offset + 0.12);
+      try {
+        const osc = this.ctx.createOscillator();
+        const env = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(startFreq, now + offset);
+        osc.frequency.exponentialRampToValueAtTime(endFreq, now + offset + 0.12);
 
-      env.gain.setValueAtTime(0.0001, now + offset);
-      env.gain.linearRampToValueAtTime(peakGain, now + offset + 0.012);
-      env.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.18);
+        env.gain.setValueAtTime(0.0001, now + offset);
+        env.gain.linearRampToValueAtTime(peakGain, now + offset + 0.012);
+        env.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.18);
 
-      osc.connect(env);
-      env.connect(this.sfxBus);
-      osc.start(now + offset);
-      osc.stop(now + offset + 0.2);
+        osc.connect(env);
+        env.connect(this.sfxBus);
+        osc.onended = () => this.safeDisconnect(osc, env);
+        osc.start(now + offset);
+        osc.stop(now + offset + 0.2);
+      } catch {}
     };
 
     beat(0, 148, 74, 0.65);
@@ -400,118 +458,130 @@ export class MoodSynth {
   }
 
   async playFireworks() {
+    const nowMs = performance.now();
+    if (nowMs - this.lastFireworkMs < 450) return;
+    this.lastFireworkMs = nowMs;
+
     const ready = await this.ensureRunning();
-    if (!ready || !this.noiseBuffer) return;
+    if (!ready || !this.noiseBuffer || !this.sfxBus) return;
 
     const base = this.ctx.currentTime + 0.02;
 
     const launchRocket = (delay, whistleStart, whistlePeak, burstPitch) => {
-      const t0 = base + delay;
-      const ascentDur = 0.56;
-      const burstTime = t0 + ascentDur;
+      try {
+        const t0 = base + delay;
+        const ascentDur = 0.56;
+        const burstTime = t0 + ascentDur;
 
-      const whooshSrc = this.ctx.createBufferSource();
-      whooshSrc.buffer = this.noiseBuffer;
-      const whooshFilter = this.ctx.createBiquadFilter();
-      whooshFilter.type = 'bandpass';
-      whooshFilter.Q.setValueAtTime(2.5, t0);
-      whooshFilter.frequency.setValueAtTime(700, t0);
-      whooshFilter.frequency.exponentialRampToValueAtTime(3200, burstTime);
+        const whooshSrc = this.ctx.createBufferSource();
+        whooshSrc.buffer = this.noiseBuffer;
+        const whooshFilter = this.ctx.createBiquadFilter();
+        whooshFilter.type = 'bandpass';
+        whooshFilter.Q.setValueAtTime(2.5, t0);
+        whooshFilter.frequency.setValueAtTime(700, t0);
+        whooshFilter.frequency.exponentialRampToValueAtTime(3200, burstTime);
 
-      const whooshEnv = this.ctx.createGain();
-      whooshEnv.gain.setValueAtTime(0.0001, t0);
-      whooshEnv.gain.linearRampToValueAtTime(0.22, t0 + 0.08);
-      whooshEnv.gain.exponentialRampToValueAtTime(0.0001, burstTime);
+        const whooshEnv = this.ctx.createGain();
+        whooshEnv.gain.setValueAtTime(0.0001, t0);
+        whooshEnv.gain.linearRampToValueAtTime(0.22, t0 + 0.08);
+        whooshEnv.gain.exponentialRampToValueAtTime(0.0001, burstTime);
 
-      whooshSrc.connect(whooshFilter);
-      whooshFilter.connect(whooshEnv);
-      whooshEnv.connect(this.sfxBus);
-      whooshSrc.start(t0, Math.random() * 0.4, ascentDur + 0.05);
+        whooshSrc.connect(whooshFilter);
+        whooshFilter.connect(whooshEnv);
+        whooshEnv.connect(this.sfxBus);
+        whooshSrc.onended = () => this.safeDisconnect(whooshSrc, whooshFilter, whooshEnv);
+        whooshSrc.start(t0, Math.random() * 0.4, ascentDur + 0.05);
 
-      const whistle = this.ctx.createOscillator();
-      const whistleEnv = this.ctx.createGain();
-      whistle.type = 'sine';
-      whistle.frequency.setValueAtTime(whistleStart, t0);
-      whistle.frequency.exponentialRampToValueAtTime(whistlePeak, burstTime - 0.04);
+        const whistle = this.ctx.createOscillator();
+        const whistleEnv = this.ctx.createGain();
+        whistle.type = 'sine';
+        whistle.frequency.setValueAtTime(whistleStart, t0);
+        whistle.frequency.exponentialRampToValueAtTime(whistlePeak, burstTime - 0.04);
 
-      whistleEnv.gain.setValueAtTime(0.0001, t0);
-      whistleEnv.gain.linearRampToValueAtTime(0.11, t0 + 0.12);
-      whistleEnv.gain.exponentialRampToValueAtTime(0.0001, burstTime);
+        whistleEnv.gain.setValueAtTime(0.0001, t0);
+        whistleEnv.gain.linearRampToValueAtTime(0.11, t0 + 0.12);
+        whistleEnv.gain.exponentialRampToValueAtTime(0.0001, burstTime);
 
-      whistle.connect(whistleEnv);
-      whistleEnv.connect(this.sfxBus);
-      whistle.start(t0);
-      whistle.stop(burstTime + 0.02);
+        whistle.connect(whistleEnv);
+        whistleEnv.connect(this.sfxBus);
+        whistle.onended = () => this.safeDisconnect(whistle, whistleEnv);
+        whistle.start(t0);
+        whistle.stop(burstTime + 0.02);
 
-      const boom = this.ctx.createOscillator();
-      const boomEnv = this.ctx.createGain();
-      boom.type = 'sine';
-      boom.frequency.setValueAtTime(burstPitch, burstTime);
-      boom.frequency.exponentialRampToValueAtTime(42, burstTime + 0.34);
+        const boom = this.ctx.createOscillator();
+        const boomEnv = this.ctx.createGain();
+        boom.type = 'sine';
+        boom.frequency.setValueAtTime(burstPitch, burstTime);
+        boom.frequency.exponentialRampToValueAtTime(42, burstTime + 0.34);
 
-      boomEnv.gain.setValueAtTime(0.0001, burstTime);
-      boomEnv.gain.linearRampToValueAtTime(0.75, burstTime + 0.01);
-      boomEnv.gain.exponentialRampToValueAtTime(0.0001, burstTime + 0.48);
+        boomEnv.gain.setValueAtTime(0.0001, burstTime);
+        boomEnv.gain.linearRampToValueAtTime(0.75, burstTime + 0.01);
+        boomEnv.gain.exponentialRampToValueAtTime(0.0001, burstTime + 0.48);
 
-      boom.connect(boomEnv);
-      boomEnv.connect(this.sfxBus);
-      boom.start(burstTime);
-      boom.stop(burstTime + 0.52);
+        boom.connect(boomEnv);
+        boomEnv.connect(this.sfxBus);
+        boom.onended = () => this.safeDisconnect(boom, boomEnv);
+        boom.start(burstTime);
+        boom.stop(burstTime + 0.52);
 
-      const blastSrc = this.ctx.createBufferSource();
-      blastSrc.buffer = this.noiseBuffer;
-      const blastFilter = this.ctx.createBiquadFilter();
-      blastFilter.type = 'lowpass';
-      blastFilter.frequency.setValueAtTime(2200, burstTime);
-      blastFilter.frequency.exponentialRampToValueAtTime(320, burstTime + 0.65);
+        const blastSrc = this.ctx.createBufferSource();
+        blastSrc.buffer = this.noiseBuffer;
+        const blastFilter = this.ctx.createBiquadFilter();
+        blastFilter.type = 'lowpass';
+        blastFilter.frequency.setValueAtTime(2200, burstTime);
+        blastFilter.frequency.exponentialRampToValueAtTime(320, burstTime + 0.65);
 
-      const blastEnv = this.ctx.createGain();
-      blastEnv.gain.setValueAtTime(0.0001, burstTime);
-      blastEnv.gain.linearRampToValueAtTime(0.55, burstTime + 0.012);
-      blastEnv.gain.exponentialRampToValueAtTime(0.0001, burstTime + 0.72);
+        const blastEnv = this.ctx.createGain();
+        blastEnv.gain.setValueAtTime(0.0001, burstTime);
+        blastEnv.gain.linearRampToValueAtTime(0.55, burstTime + 0.012);
+        blastEnv.gain.exponentialRampToValueAtTime(0.0001, burstTime + 0.72);
 
-      blastSrc.connect(blastFilter);
-      blastFilter.connect(blastEnv);
-      blastEnv.connect(this.sfxBus);
-      blastSrc.start(burstTime, Math.random() * 0.4, 0.75);
+        blastSrc.connect(blastFilter);
+        blastFilter.connect(blastEnv);
+        blastEnv.connect(this.sfxBus);
+        blastSrc.onended = () => this.safeDisconnect(blastSrc, blastFilter, blastEnv);
+        blastSrc.start(burstTime, Math.random() * 0.4, 0.75);
 
-      const showerSrc = this.ctx.createBufferSource();
-      showerSrc.buffer = this.noiseBuffer;
-      const showerFilter = this.ctx.createBiquadFilter();
-      showerFilter.type = 'highpass';
-      showerFilter.frequency.setValueAtTime(3600, burstTime + 0.08);
+        const showerSrc = this.ctx.createBufferSource();
+        showerSrc.buffer = this.noiseBuffer;
+        const showerFilter = this.ctx.createBiquadFilter();
+        showerFilter.type = 'highpass';
+        showerFilter.frequency.setValueAtTime(3600, burstTime + 0.08);
 
-      const showerEnv = this.ctx.createGain();
-      showerEnv.gain.setValueAtTime(0.0001, burstTime + 0.08);
-      showerEnv.gain.linearRampToValueAtTime(0.18, burstTime + 0.16);
-      showerEnv.gain.exponentialRampToValueAtTime(0.0001, burstTime + 1.35);
+        const showerEnv = this.ctx.createGain();
+        showerEnv.gain.setValueAtTime(0.0001, burstTime + 0.08);
+        showerEnv.gain.linearRampToValueAtTime(0.18, burstTime + 0.16);
+        showerEnv.gain.exponentialRampToValueAtTime(0.0001, burstTime + 1.35);
 
-      showerSrc.connect(showerFilter);
-      showerFilter.connect(showerEnv);
-      showerEnv.connect(this.sfxBus);
-      showerSrc.start(burstTime + 0.08, Math.random() * 0.3, 1.3);
+        showerSrc.connect(showerFilter);
+        showerFilter.connect(showerEnv);
+        showerEnv.connect(this.sfxBus);
+        showerSrc.onended = () => this.safeDisconnect(showerSrc, showerFilter, showerEnv);
+        showerSrc.start(burstTime + 0.08, Math.random() * 0.3, 1.3);
 
-      for (let i = 0; i < 14; i++) {
-        const popTime = burstTime + 0.12 + i * 0.075 + Math.random() * 0.04;
-        const popSrc = this.ctx.createBufferSource();
-        popSrc.buffer = this.noiseBuffer;
+        for (let i = 0; i < 14; i++) {
+          const popTime = burstTime + 0.12 + i * 0.075 + Math.random() * 0.04;
+          const popSrc = this.ctx.createBufferSource();
+          popSrc.buffer = this.noiseBuffer;
 
-        const popFilter = this.ctx.createBiquadFilter();
-        popFilter.type = 'bandpass';
-        popFilter.frequency.setValueAtTime(2600 + Math.random() * 3400, popTime);
-        popFilter.Q.setValueAtTime(3.0, popTime);
+          const popFilter = this.ctx.createBiquadFilter();
+          popFilter.type = 'bandpass';
+          popFilter.frequency.setValueAtTime(2600 + Math.random() * 3400, popTime);
+          popFilter.Q.setValueAtTime(3.0, popTime);
 
-        const popEnv = this.ctx.createGain();
-        const fade = Math.max(0.04, 0.24 * (1 - i / 15));
-        popEnv.gain.setValueAtTime(0.0001, popTime);
-        popEnv.gain.linearRampToValueAtTime(fade, popTime + 0.004);
-        popEnv.gain.exponentialRampToValueAtTime(0.0001, popTime + 0.045);
+          const popEnv = this.ctx.createGain();
+          const fade = Math.max(0.04, 0.24 * (1 - i / 15));
+          popEnv.gain.setValueAtTime(0.0001, popTime);
+          popEnv.gain.linearRampToValueAtTime(fade, popTime + 0.004);
+          popEnv.gain.exponentialRampToValueAtTime(0.0001, popTime + 0.045);
 
-        popSrc.connect(popFilter);
-        popFilter.connect(popEnv);
-        popEnv.connect(this.sfxBus);
-        popSrc.start(popTime, Math.random() * 0.8, 0.05);
-      }
+          popSrc.connect(popFilter);
+          popFilter.connect(popEnv);
+          popEnv.connect(this.sfxBus);
+          popSrc.onended = () => this.safeDisconnect(popSrc, popFilter, popEnv);
+          popSrc.start(popTime, Math.random() * 0.8, 0.05);
+        }
+      } catch {}
     };
 
     launchRocket(0, 620, 1850, 165);
