@@ -54,18 +54,18 @@
           "utcLabel": "UTC+13",
           "targetIso": "2027-01-01T00:00:00+13:00",
           "landmark": "Sky Tower Fireworks",
-          "channelName": "Auckland Live Feeds",
-          "channelUrl": "https://www.youtube.com/results?search_query=Auckland+Sky+Tower+New+Year+live",
+          "channelName": "SkyCity Auckland",
+          "channelUrl": "https://www.youtube.com/watch?v=8H2kdPRK41A",
           "streams": [
             {
               "id": "ak-sky",
-              "label": "Sky Tower Feed",
-              "youtubeId": "",
-              "watchUrl": "https://www.youtube.com/results?search_query=Auckland+Sky+Tower+New+Year+live"
+              "label": "SkyCity Sky Tower Official",
+              "youtubeId": "8H2kdPRK41A",
+              "watchUrl": "https://www.youtube.com/watch?v=8H2kdPRK41A"
             },
             {
               "id": "ak-harbour",
-              "label": "Harbour Cam",
+              "label": "Harbour Backup Search",
               "youtubeId": "",
               "watchUrl": "https://www.youtube.com/results?search_query=Auckland+harbour+New+Year+fireworks+live"
             }
@@ -80,20 +80,20 @@
           "utcLabel": "UTC+11",
           "targetIso": "2027-01-01T00:00:00+11:00",
           "landmark": "Sydney Harbour Bridge",
-          "channelName": "City of Sydney",
-          "channelUrl": "https://www.youtube.com/@cityofsydney/streams",
+          "channelName": "ABC Entertainment & SkylineWebcams",
+          "channelUrl": "https://www.youtube.com/watch?v=mz-QvjKEcxs",
           "streams": [
             {
               "id": "sy-official",
-              "label": "Harbour Bridge Official",
-              "youtubeId": "",
-              "watchUrl": "https://www.youtube.com/@cityofsydney/streams"
+              "label": "Harbour Official (ABC)",
+              "youtubeId": "mz-QvjKEcxs",
+              "watchUrl": "https://www.youtube.com/watch?v=mz-QvjKEcxs"
             },
             {
               "id": "sy-opera",
-              "label": "Opera House Angle",
-              "youtubeId": "",
-              "watchUrl": "https://www.youtube.com/results?search_query=Sydney+Opera+House+New+Year+live"
+              "label": "Harbour Live Cam (Skyline)",
+              "youtubeId": "qiHZhXCozT8",
+              "watchUrl": "https://www.youtube.com/watch?v=qiHZhXCozT8"
             }
           ]
         },
