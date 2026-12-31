@@ -127,14 +127,14 @@
           "utcLabel": "UTC+5:30",
           "targetIso": "2027-01-01T00:00:00+05:30",
           "landmark": "Park Street • Marine Drive • India Gate",
-          "channelName": "Asianet News, CNBC-TV18 & Times Now",
-          "channelUrl": "https://www.youtube.com/watch?v=xb06UBWLorM",
+          "channelName": "News18 Bangla, TV9 Bangla & APT",
+          "channelUrl": "https://www.youtube.com/watch?v=LiP2LrMckso",
           "streams": [
             {
-              "id": "in-asianet",
-              "label": "India Celebrates Live (Asianet)",
-              "youtubeId": "xb06UBWLorM",
-              "watchUrl": "https://www.youtube.com/watch?v=xb06UBWLorM"
+              "id": "in-news18-bangla",
+              "label": "Kolkata • Park Street (News18 Bangla)",
+              "youtubeId": "LiP2LrMckso",
+              "watchUrl": "https://www.youtube.com/watch?v=LiP2LrMckso"
             },
             {
               "id": "in-global",
@@ -144,24 +144,22 @@
               "watchUrl": "https://www.youtube.com/watch?v=3x2kkvykdco"
             },
             {
-              "id": "in-asia-cnbc",
-              "label": "Asia & Mumbai Live (CNBC-TV18)",
-              "isGlobal": true,
-              "youtubeId": "h065gkr5AHc",
-              "watchUrl": "https://www.youtube.com/watch?v=h065gkr5AHc"
+              "id": "in-tv9-bangla",
+              "label": "Kolkata Midnight Live (TV9 Bangla)",
+              "youtubeId": "z23Fi6BhROg",
+              "watchUrl": "https://www.youtube.com/watch?v=z23Fi6BhROg"
             },
             {
-              "id": "in-mumbai",
-              "label": "Mumbai • Marine Drive (Times Now)",
-              "youtubeId": "qvYQrJV_cV0",
-              "watchUrl": "https://www.youtube.com/watch?v=qvYQrJV_cV0"
+              "id": "in-apt",
+              "label": "Delhi & Mumbai Celebrations (APT)",
+              "youtubeId": "cE-rKej8cXI",
+              "watchUrl": "https://www.youtube.com/watch?v=cE-rKej8cXI"
             },
             {
-              "id": "in-world",
-              "label": "India & Global Fireworks (Mirror Now)",
-              "isGlobal": true,
-              "youtubeId": "_gpd_RSF_CU",
-              "watchUrl": "https://www.youtube.com/watch?v=_gpd_RSF_CU"
+              "id": "in-asianet",
+              "label": "India Celebrates Live (Asianet)",
+              "youtubeId": "xb06UBWLorM",
+              "watchUrl": "https://www.youtube.com/watch?v=xb06UBWLorM"
             }
           ]
         },
