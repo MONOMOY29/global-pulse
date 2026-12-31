@@ -535,13 +535,14 @@ function CountdownUnit({ value, label, primary, secondary }) {
   const safeVal = Number.isFinite(value) ? Math.max(0, value) : 0;
   return (
     <div
-      className="relative overflow-hidden flex flex-col items-center rounded-2xl px-2.5 py-2.5 border border-white/15 backdrop-blur-xl"
+      className="relative overflow-hidden flex flex-col items-center justify-center rounded-2xl px-2 py-3.5 sm:py-4 border border-white/20 backdrop-blur-xl shadow-lg"
       style={{
-        background: `linear-gradient(160deg, ${primary}26, rgba(8,12,26,0.78))`,
+        background: `linear-gradient(160deg, ${primary}33, rgba(8,12,26,0.82))`,
+        boxShadow: `0 0 20px ${primary}22`,
       }}
     >
       <span
-        className="text-lg sm:text-xl font-extrabold tabular-nums tracking-tight"
+        className="text-2xl sm:text-3xl font-black tabular-nums tracking-tight leading-none"
         style={{
           backgroundImage: `linear-gradient(135deg, #ffffff, ${primary}, ${secondary})`,
           WebkitBackgroundClip: 'text',
@@ -550,7 +551,7 @@ function CountdownUnit({ value, label, primary, secondary }) {
       >
         {String(safeVal).padStart(2, '0')}
       </span>
-      <span className="text-[10px] uppercase tracking-widest text-slate-300/80 mt-0.5">
+      <span className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-widest text-slate-300/85 mt-1.5">
         {label}
       </span>
     </div>
@@ -732,7 +733,6 @@ function GlobalPulseApp() {
   const [notifyArmed, setNotifyArmed] = useState(false);
   const [toastMsg, setToastMsg] = useState('');
 
-  // Quick feedback state
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [feedbackRating, setFeedbackRating] = useState(5);
   const [feedbackText, setFeedbackText] = useState('');
@@ -786,7 +786,6 @@ function GlobalPulseApp() {
     setSelectedArchiveItem(null);
   }, [activeStop.id]);
 
-  // Auto-open embedded live player inside the platform whenever a stream goes live
   useEffect(() => {
     if (liveEmbedId) {
       setStageMode('live');
@@ -876,7 +875,6 @@ function GlobalPulseApp() {
       if (confettiTimerRef.current) clearTimeout(confettiTimerRef.current);
       confetti.reset();
 
-      // Bottom-left & bottom-right: wide arc sweeping across the full screen
       confetti({
         particleCount: cornerCount,
         angle: 58,
@@ -904,7 +902,6 @@ function GlobalPulseApp() {
         colors,
       });
 
-      // Top-left, top-right & top-center: airy flower-like shower falling under gravity
       confettiTimerRef.current = setTimeout(() => {
         confetti({
           particleCount: cornerCount,
@@ -980,17 +977,18 @@ function GlobalPulseApp() {
     if (feedbackSending) return;
     setFeedbackSending(true);
     try {
-      await livePulse.submitFeedback({
+      const ok = await livePulse.submitFeedback({
         rating: feedbackRating,
         message: feedbackText,
         city: activeStop.city,
       });
+      if (!ok) throw new Error('Feedback API failed');
       setFeedbackSent(true);
       setFeedbackText('');
       setFeedbackOpen(false);
       showToast('Thanks for celebrating with us! Your feedback was saved.');
     } catch {
-      showToast('Could not save feedback right now — try again in a moment.');
+      showToast('Could not save feedback right now — try again on the live link.');
     } finally {
       setFeedbackSending(false);
     }
@@ -1632,7 +1630,7 @@ function GlobalPulseApp() {
                     <p className="text-xs uppercase tracking-widest text-slate-400 mb-3">
                       Countdown ({previewStop.utcLabel})
                     </p>
-                    <div className="grid grid-cols-4 gap-1.5">
+                    <div className="grid grid-cols-4 gap-2">
                       <CountdownUnit value={countdown.days} label="Days" primary={vibe.primary} secondary={vibe.secondary} />
                       <CountdownUnit value={countdown.hours} label="Hrs" primary={vibe.primary} secondary={vibe.secondary} />
                       <CountdownUnit value={countdown.minutes} label="Min" primary={vibe.primary} secondary={vibe.secondary} />
@@ -1654,25 +1652,25 @@ function GlobalPulseApp() {
                       <button
                         type="button"
                         onClick={() => setFeedbackOpen(true)}
-                        className="w-full py-2 px-3 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/15 border border-white/15 text-slate-100 transition cursor-pointer"
+                        className="w-full py-2.5 px-3 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/15 border border-white/15 text-slate-100 transition cursor-pointer"
                       >
                         ★ Leave a Quick Vibe / Feedback
                       </button>
                     ) : (
-                      <form onSubmit={handleFeedbackSubmit} className="space-y-2">
+                      <form onSubmit={handleFeedbackSubmit} className="space-y-2.5">
                         <div className="flex items-center justify-between">
-                          <span className="text-[11px] text-slate-300">Rate the lounge:</span>
-                          <div className="flex items-center gap-1">
+                          <span className="text-xs text-slate-300">Rate the lounge:</span>
+                          <div className="flex items-center gap-0.5">
                             {[1, 2, 3, 4, 5].map((star) => (
                               <button
                                 key={star}
                                 type="button"
                                 onClick={() => setFeedbackRating(star)}
-                                className="cursor-pointer"
+                                className="p-1 cursor-pointer"
                                 aria-label={`Rate ${star} stars`}
                               >
                                 <Star
-                                  className="w-4 h-4"
+                                  className="w-5 h-5"
                                   fill={star <= feedbackRating ? '#fbbf24' : 'none'}
                                   color={star <= feedbackRating ? '#fbbf24' : '#64748b'}
                                 />
@@ -1686,23 +1684,23 @@ function GlobalPulseApp() {
                           onChange={(e) => setFeedbackText(e.target.value)}
                           maxLength={200}
                           placeholder="Drop a wish or quick feedback..."
-                          className="w-full px-3 py-1.5 rounded-xl bg-slate-950/70 border border-white/15 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-white/40"
+                          className="w-full px-3 py-2 rounded-xl bg-slate-950/75 border border-white/20 text-base sm:text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-white/45"
                         />
                         <div className="flex items-center justify-end gap-2">
                           <button
                             type="button"
                             onClick={() => setFeedbackOpen(false)}
-                            className="px-2.5 py-1 text-[11px] text-slate-400 hover:text-white cursor-pointer"
+                            className="px-3 py-1.5 text-xs text-slate-400 hover:text-white cursor-pointer"
                           >
                             Cancel
                           </button>
                           <button
                             type="submit"
                             disabled={feedbackSending}
-                            className="inline-flex items-center gap-1 px-3 py-1 rounded-lg text-xs font-bold text-slate-950 cursor-pointer disabled:opacity-60"
+                            className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-xs font-bold text-slate-950 cursor-pointer disabled:opacity-60"
                             style={{ backgroundColor: vibe.primary }}
                           >
-                            <Send className="w-3 h-3" />
+                            <Send className="w-3.5 h-3.5" />
                             {feedbackSending ? 'Sending...' : 'Send'}
                           </button>
                         </div>
@@ -1710,7 +1708,7 @@ function GlobalPulseApp() {
                     )}
                   </div>
                 ) : (
-                  <div className="pt-2 border-t border-white/10 text-[11px] text-emerald-300 font-medium">
+                  <div className="pt-2 border-t border-white/10 text-xs text-emerald-300 font-medium">
                     ✓ Feedback recorded — Happy New Year 2027!
                   </div>
                 )}
