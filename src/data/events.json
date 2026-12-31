@@ -127,14 +127,14 @@
           "utcLabel": "UTC+5:30",
           "targetIso": "2027-01-01T00:00:00+05:30",
           "landmark": "Park Street • Marine Drive • India Gate",
-          "channelName": "Times Now World & Mirror Now",
-          "channelUrl": "https://www.youtube.com/watch?v=qvYQrJV_cV0",
+          "channelName": "Asianet News, CNBC-TV18 & Times Now",
+          "channelUrl": "https://www.youtube.com/watch?v=xb06UBWLorM",
           "streams": [
             {
-              "id": "in-mumbai",
-              "label": "Mumbai • Marine Drive (Times Now)",
-              "youtubeId": "qvYQrJV_cV0",
-              "watchUrl": "https://www.youtube.com/watch?v=qvYQrJV_cV0"
+              "id": "in-asianet",
+              "label": "India Celebrates Live (Asianet)",
+              "youtubeId": "xb06UBWLorM",
+              "watchUrl": "https://www.youtube.com/watch?v=xb06UBWLorM"
             },
             {
               "id": "in-global",
@@ -142,6 +142,19 @@
               "isGlobal": true,
               "youtubeId": "3x2kkvykdco",
               "watchUrl": "https://www.youtube.com/watch?v=3x2kkvykdco"
+            },
+            {
+              "id": "in-asia-cnbc",
+              "label": "Asia & Mumbai Live (CNBC-TV18)",
+              "isGlobal": true,
+              "youtubeId": "h065gkr5AHc",
+              "watchUrl": "https://www.youtube.com/watch?v=h065gkr5AHc"
+            },
+            {
+              "id": "in-mumbai",
+              "label": "Mumbai • Marine Drive (Times Now)",
+              "youtubeId": "qvYQrJV_cV0",
+              "watchUrl": "https://www.youtube.com/watch?v=qvYQrJV_cV0"
             },
             {
               "id": "in-world",
@@ -274,10 +287,17 @@
           "timezone": "UTC",
           "utcLabel": "ALL ZONES",
           "targetIso": "2027-01-01T00:00:00Z",
-          "landmark": "Seoul • Hong Kong • Bangkok • Qatar • Athens • Berlin",
-          "channelName": "Global Multi-City Streams",
-          "channelUrl": "https://www.youtube.com/watch?v=3x2kkvykdco",
+          "landmark": "Hong Kong • Bangkok • Taipei • Seoul • Berlin",
+          "channelName": "CNBC-TV18 & Global Multi-City Streams",
+          "channelUrl": "https://www.youtube.com/watch?v=h065gkr5AHc",
           "streams": [
+            {
+              "id": "wd-asia",
+              "label": "Asia NYE Live: HK • Bangkok • Taipei • India (CNBC-TV18)",
+              "isGlobal": true,
+              "youtubeId": "h065gkr5AHc",
+              "watchUrl": "https://www.youtube.com/watch?v=h065gkr5AHc"
+            },
             {
               "id": "wd-around",
               "label": "Around The World Live (Seoul • HK • Bangkok • Berlin)",
