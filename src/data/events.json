@@ -22,26 +22,26 @@
           "utcLabel": "UTC+5:30",
           "targetIso": "2027-01-01T00:00:00+05:30",
           "landmark": "Park Street • Marine Drive • India Gate",
-          "channelName": "India NYE Broadcasts",
-          "channelUrl": "https://www.youtube.com/results?search_query=India+New+Year+2027+celebration+live",
+          "channelName": "Times Now World & Mirror Now",
+          "channelUrl": "https://www.youtube.com/watch?v=qvYQrJV_cV0",
           "streams": [
             {
-              "id": "in-kolkata",
-              "label": "Kolkata • Park Street",
-              "youtubeId": "",
-              "watchUrl": "https://www.youtube.com/results?search_query=Kolkata+Park+Street+New+Year+live"
-            },
-            {
               "id": "in-mumbai",
-              "label": "Mumbai • Marine Drive",
-              "youtubeId": "",
-              "watchUrl": "https://www.youtube.com/results?search_query=Mumbai+Marine+Drive+New+Year+live"
+              "label": "Mumbai • Marine Drive (Times Now)",
+              "youtubeId": "qvYQrJV_cV0",
+              "watchUrl": "https://www.youtube.com/watch?v=qvYQrJV_cV0"
             },
             {
-              "id": "in-delhi",
-              "label": "New Delhi • India Gate",
-              "youtubeId": "",
-              "watchUrl": "https://www.youtube.com/results?search_query=India+Gate+New+Year+celebration+live"
+              "id": "in-world",
+              "label": "India & Global Fireworks (Mirror Now)",
+              "youtubeId": "_gpd_RSF_CU",
+              "watchUrl": "https://www.youtube.com/watch?v=_gpd_RSF_CU"
+            },
+            {
+              "id": "in-gateway",
+              "label": "Gateway of India Backup",
+              "youtubeId": "OZYtz9d5iiY",
+              "watchUrl": "https://www.youtube.com/watch?v=OZYtz9d5iiY"
             }
           ]
         },
@@ -54,7 +54,7 @@
           "utcLabel": "UTC+13",
           "targetIso": "2027-01-01T00:00:00+13:00",
           "landmark": "Sky Tower Fireworks",
-          "channelName": "SkyCity Auckland",
+          "channelName": "SkyCity Auckland & CNBC-TV18",
           "channelUrl": "https://www.youtube.com/watch?v=8H2kdPRK41A",
           "streams": [
             {
@@ -64,10 +64,10 @@
               "watchUrl": "https://www.youtube.com/watch?v=8H2kdPRK41A"
             },
             {
-              "id": "ak-harbour",
-              "label": "Harbour Backup Search",
-              "youtubeId": "",
-              "watchUrl": "https://www.youtube.com/results?search_query=Auckland+harbour+New+Year+fireworks+live"
+              "id": "ak-cnbc",
+              "label": "Sky Tower & NZ Live (CNBC-TV18)",
+              "youtubeId": "LDViCYcddig",
+              "watchUrl": "https://www.youtube.com/watch?v=LDViCYcddig"
             }
           ]
         },
@@ -94,6 +94,12 @@
               "label": "Harbour Live Cam (Skyline)",
               "youtubeId": "qiHZhXCozT8",
               "watchUrl": "https://www.youtube.com/watch?v=qiHZhXCozT8"
+            },
+            {
+              "id": "au-brisbane",
+              "label": "Brisbane Fireworks Live",
+              "youtubeId": "hwaxi-9iFxY",
+              "watchUrl": "https://www.youtube.com/watch?v=hwaxi-9iFxY"
             }
           ]
         },
@@ -106,7 +112,7 @@
           "utcLabel": "UTC+9",
           "targetIso": "2027-01-01T00:00:00+09:00",
           "landmark": "Shibuya & Tokyo Tower",
-          "channelName": "Rion Ishida / Tokyo Live",
+          "channelName": "Rion Ishida & Tokyo Live",
           "channelUrl": "https://www.youtube.com/watch?v=ktg5-hj_0zQ",
           "streams": [
             {
@@ -117,9 +123,9 @@
             },
             {
               "id": "tk-tower",
-              "label": "Tokyo Tower Cam",
-              "youtubeId": "",
-              "watchUrl": "https://www.youtube.com/results?search_query=Tokyo+Tower+New+Year+live"
+              "label": "Tokyo Countdown Live",
+              "youtubeId": "UK0DWMqhfZQ",
+              "watchUrl": "https://www.youtube.com/watch?v=UK0DWMqhfZQ"
             }
           ]
         },
@@ -132,14 +138,14 @@
           "utcLabel": "UTC+4",
           "targetIso": "2027-01-01T00:00:00+04:00",
           "landmark": "Burj Khalifa Light & Laser Show",
-          "channelName": "Dubai NYE Feeds",
-          "channelUrl": "https://www.youtube.com/results?search_query=Burj+Khalifa+New+Year+2027+live",
+          "channelName": "Dubai NYE Live",
+          "channelUrl": "https://www.youtube.com/watch?v=6f8PHtr1TKE",
           "streams": [
             {
               "id": "db-burj",
-              "label": "Burj Khalifa Main",
-              "youtubeId": "",
-              "watchUrl": "https://www.youtube.com/results?search_query=Burj+Khalifa+New+Year+2027+live"
+              "label": "Burj Khalifa Main Live",
+              "youtubeId": "6f8PHtr1TKE",
+              "watchUrl": "https://www.youtube.com/watch?v=6f8PHtr1TKE"
             }
           ]
         },
@@ -152,14 +158,14 @@
           "utcLabel": "UTC+0",
           "targetIso": "2027-01-01T00:00:00+00:00",
           "landmark": "Big Ben & London Eye",
-          "channelName": "BBC / London Streams",
-          "channelUrl": "https://www.youtube.com/@BBC/streams",
+          "channelName": "Associated Press",
+          "channelUrl": "https://www.youtube.com/watch?v=0J8WzpWNKJM",
           "streams": [
             {
               "id": "ld-thames",
-              "label": "Thames Fireworks",
-              "youtubeId": "",
-              "watchUrl": "https://www.youtube.com/results?search_query=London+New+Year+fireworks+live"
+              "label": "London Fireworks Official (AP)",
+              "youtubeId": "0J8WzpWNKJM",
+              "watchUrl": "https://www.youtube.com/watch?v=0J8WzpWNKJM"
             }
           ]
         },
@@ -192,14 +198,14 @@
           "utcLabel": "UTC-5",
           "targetIso": "2027-01-01T00:00:00-05:00",
           "landmark": "Times Square Ball Drop",
-          "channelName": "EarthCam Official",
-          "channelUrl": "https://www.youtube.com/@earthcam/streams",
+          "channelName": "NYC NYE Live",
+          "channelUrl": "https://www.youtube.com/watch?v=MQCmcJ8w4xc",
           "streams": [
             {
               "id": "nyc-ts",
-              "label": "Times Square Ball Drop",
-              "youtubeId": "",
-              "watchUrl": "https://www.youtube.com/@earthcam/streams"
+              "label": "NYC Fireworks Countdown Live",
+              "youtubeId": "MQCmcJ8w4xc",
+              "watchUrl": "https://www.youtube.com/watch?v=MQCmcJ8w4xc"
             }
           ]
         }
