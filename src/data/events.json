@@ -54,20 +54,20 @@
           "utcLabel": "UTC+13",
           "targetIso": "2027-01-01T00:00:00+13:00",
           "landmark": "Sky Tower Fireworks",
-          "channelName": "SkyCity Auckland & CNBC-TV18",
-          "channelUrl": "https://www.youtube.com/watch?v=8H2kdPRK41A",
+          "channelName": "CNBC-TV18 & SkyCity Auckland",
+          "channelUrl": "https://www.youtube.com/watch?v=LDViCYcddig",
           "streams": [
-            {
-              "id": "ak-sky",
-              "label": "SkyCity Sky Tower Official",
-              "youtubeId": "8H2kdPRK41A",
-              "watchUrl": "https://www.youtube.com/watch?v=8H2kdPRK41A"
-            },
             {
               "id": "ak-cnbc",
               "label": "Sky Tower & NZ Live (CNBC-TV18)",
               "youtubeId": "LDViCYcddig",
               "watchUrl": "https://www.youtube.com/watch?v=LDViCYcddig"
+            },
+            {
+              "id": "ak-sky",
+              "label": "SkyCity Sky Tower Backup",
+              "youtubeId": "8H2kdPRK41A",
+              "watchUrl": "https://www.youtube.com/watch?v=8H2kdPRK41A"
             }
           ]
         },
