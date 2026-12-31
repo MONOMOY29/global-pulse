@@ -14,38 +14,6 @@
       },
       "stops": [
         {
-          "id": "india",
-          "city": "Kolkata & New Delhi",
-          "country": "India",
-          "flag": "🇮🇳",
-          "timezone": "Asia/Kolkata",
-          "utcLabel": "UTC+5:30",
-          "targetIso": "2027-01-01T00:00:00+05:30",
-          "landmark": "Park Street • Marine Drive • India Gate",
-          "channelName": "Times Now World & Mirror Now",
-          "channelUrl": "https://www.youtube.com/watch?v=qvYQrJV_cV0",
-          "streams": [
-            {
-              "id": "in-mumbai",
-              "label": "Mumbai • Marine Drive (Times Now)",
-              "youtubeId": "qvYQrJV_cV0",
-              "watchUrl": "https://www.youtube.com/watch?v=qvYQrJV_cV0"
-            },
-            {
-              "id": "in-world",
-              "label": "India & Global Fireworks (Mirror Now)",
-              "youtubeId": "_gpd_RSF_CU",
-              "watchUrl": "https://www.youtube.com/watch?v=_gpd_RSF_CU"
-            },
-            {
-              "id": "in-gateway",
-              "label": "Gateway of India Backup",
-              "youtubeId": "OZYtz9d5iiY",
-              "watchUrl": "https://www.youtube.com/watch?v=OZYtz9d5iiY"
-            }
-          ]
-        },
-        {
           "id": "auckland",
           "city": "Auckland",
           "country": "New Zealand",
@@ -59,13 +27,20 @@
           "streams": [
             {
               "id": "ak-cnbc",
-              "label": "Sky Tower & NZ Live (CNBC-TV18)",
+              "label": "Sky Tower 2027 (CNBC-TV18)",
               "youtubeId": "LDViCYcddig",
               "watchUrl": "https://www.youtube.com/watch?v=LDViCYcddig"
             },
             {
+              "id": "ak-global",
+              "label": "Global Multi-City Live",
+              "isGlobal": true,
+              "youtubeId": "3x2kkvykdco",
+              "watchUrl": "https://www.youtube.com/watch?v=3x2kkvykdco"
+            },
+            {
               "id": "ak-sky",
-              "label": "SkyCity Sky Tower Backup",
+              "label": "SkyCity Sky Tower Official",
               "youtubeId": "8H2kdPRK41A",
               "watchUrl": "https://www.youtube.com/watch?v=8H2kdPRK41A"
             }
@@ -88,6 +63,13 @@
               "label": "Harbour Official (ABC)",
               "youtubeId": "mz-QvjKEcxs",
               "watchUrl": "https://www.youtube.com/watch?v=mz-QvjKEcxs"
+            },
+            {
+              "id": "sy-global",
+              "label": "Global Multi-City Live",
+              "isGlobal": true,
+              "youtubeId": "3x2kkvykdco",
+              "watchUrl": "https://www.youtube.com/watch?v=3x2kkvykdco"
             },
             {
               "id": "sy-opera",
@@ -122,10 +104,51 @@
               "watchUrl": "https://www.youtube.com/watch?v=ktg5-hj_0zQ"
             },
             {
+              "id": "tk-global",
+              "label": "Global Multi-City Live",
+              "isGlobal": true,
+              "youtubeId": "3x2kkvykdco",
+              "watchUrl": "https://www.youtube.com/watch?v=3x2kkvykdco"
+            },
+            {
               "id": "tk-tower",
               "label": "Tokyo Countdown Live",
               "youtubeId": "UK0DWMqhfZQ",
               "watchUrl": "https://www.youtube.com/watch?v=UK0DWMqhfZQ"
+            }
+          ]
+        },
+        {
+          "id": "india",
+          "city": "Kolkata & New Delhi",
+          "country": "India",
+          "flag": "🇮🇳",
+          "timezone": "Asia/Kolkata",
+          "utcLabel": "UTC+5:30",
+          "targetIso": "2027-01-01T00:00:00+05:30",
+          "landmark": "Park Street • Marine Drive • India Gate",
+          "channelName": "Times Now World & Mirror Now",
+          "channelUrl": "https://www.youtube.com/watch?v=qvYQrJV_cV0",
+          "streams": [
+            {
+              "id": "in-mumbai",
+              "label": "Mumbai • Marine Drive (Times Now)",
+              "youtubeId": "qvYQrJV_cV0",
+              "watchUrl": "https://www.youtube.com/watch?v=qvYQrJV_cV0"
+            },
+            {
+              "id": "in-global",
+              "label": "Global Multi-City Live",
+              "isGlobal": true,
+              "youtubeId": "3x2kkvykdco",
+              "watchUrl": "https://www.youtube.com/watch?v=3x2kkvykdco"
+            },
+            {
+              "id": "in-world",
+              "label": "India & Global Fireworks (Mirror Now)",
+              "isGlobal": true,
+              "youtubeId": "_gpd_RSF_CU",
+              "watchUrl": "https://www.youtube.com/watch?v=_gpd_RSF_CU"
             }
           ]
         },
@@ -146,6 +169,13 @@
               "label": "Burj Khalifa Main Live",
               "youtubeId": "6f8PHtr1TKE",
               "watchUrl": "https://www.youtube.com/watch?v=6f8PHtr1TKE"
+            },
+            {
+              "id": "db-global",
+              "label": "Global Multi-City Live",
+              "isGlobal": true,
+              "youtubeId": "3x2kkvykdco",
+              "watchUrl": "https://www.youtube.com/watch?v=3x2kkvykdco"
             }
           ]
         },
@@ -166,6 +196,13 @@
               "label": "London Fireworks Official (AP)",
               "youtubeId": "0J8WzpWNKJM",
               "watchUrl": "https://www.youtube.com/watch?v=0J8WzpWNKJM"
+            },
+            {
+              "id": "ld-global",
+              "label": "Global Multi-City Live",
+              "isGlobal": true,
+              "youtubeId": "3x2kkvykdco",
+              "watchUrl": "https://www.youtube.com/watch?v=3x2kkvykdco"
             }
           ]
         },
@@ -178,14 +215,21 @@
           "utcLabel": "UTC-3",
           "targetIso": "2027-01-01T00:00:00-03:00",
           "landmark": "Copacabana Beach",
-          "channelName": "Copacabana NYE Feeds",
-          "channelUrl": "https://www.youtube.com/results?search_query=Copacabana+New+Year+fireworks+live",
+          "channelName": "NDTV World",
+          "channelUrl": "https://www.youtube.com/watch?v=EuVUVUfEhps",
           "streams": [
             {
               "id": "rj-copa",
-              "label": "Copacabana Stage",
-              "youtubeId": "",
-              "watchUrl": "https://www.youtube.com/results?search_query=Copacabana+New+Year+fireworks+live"
+              "label": "Copacabana Official (NDTV World)",
+              "youtubeId": "EuVUVUfEhps",
+              "watchUrl": "https://www.youtube.com/watch?v=EuVUVUfEhps"
+            },
+            {
+              "id": "rj-global",
+              "label": "Global Multi-City Live",
+              "isGlobal": true,
+              "youtubeId": "3x2kkvykdco",
+              "watchUrl": "https://www.youtube.com/watch?v=3x2kkvykdco"
             }
           ]
         },
@@ -198,14 +242,55 @@
           "utcLabel": "UTC-5",
           "targetIso": "2027-01-01T00:00:00-05:00",
           "landmark": "Times Square Ball Drop",
-          "channelName": "NYC NYE Live",
-          "channelUrl": "https://www.youtube.com/watch?v=MQCmcJ8w4xc",
+          "channelName": "Times Square Live & NYC Countdown",
+          "channelUrl": "https://www.youtube.com/watch?v=5uOGY6VyulA",
           "streams": [
             {
               "id": "nyc-ts",
-              "label": "NYC Fireworks Countdown Live",
+              "label": "Times Square 4K Live Walk",
+              "youtubeId": "5uOGY6VyulA",
+              "watchUrl": "https://www.youtube.com/watch?v=5uOGY6VyulA"
+            },
+            {
+              "id": "nyc-global",
+              "label": "Global Multi-City Live",
+              "isGlobal": true,
+              "youtubeId": "3x2kkvykdco",
+              "watchUrl": "https://www.youtube.com/watch?v=3x2kkvykdco"
+            },
+            {
+              "id": "nyc-skyline",
+              "label": "NYC Skyline Fireworks",
               "youtubeId": "MQCmcJ8w4xc",
               "watchUrl": "https://www.youtube.com/watch?v=MQCmcJ8w4xc"
+            }
+          ]
+        },
+        {
+          "id": "world",
+          "city": "World Tour (All Countries)",
+          "country": "Global Broadcast",
+          "flag": "🌍",
+          "timezone": "UTC",
+          "utcLabel": "ALL ZONES",
+          "targetIso": "2027-01-01T00:00:00Z",
+          "landmark": "Seoul • Hong Kong • Bangkok • Qatar • Athens • Berlin",
+          "channelName": "Global Multi-City Streams",
+          "channelUrl": "https://www.youtube.com/watch?v=3x2kkvykdco",
+          "streams": [
+            {
+              "id": "wd-around",
+              "label": "Around The World Live (Seoul • HK • Bangkok • Berlin)",
+              "isGlobal": true,
+              "youtubeId": "3x2kkvykdco",
+              "watchUrl": "https://www.youtube.com/watch?v=3x2kkvykdco"
+            },
+            {
+              "id": "wd-mirror",
+              "label": "Global Fireworks Multi-Cam (Mirror Now)",
+              "isGlobal": true,
+              "youtubeId": "_gpd_RSF_CU",
+              "watchUrl": "https://www.youtube.com/watch?v=_gpd_RSF_CU"
             }
           ]
         }

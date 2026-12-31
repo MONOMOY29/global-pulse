@@ -29,6 +29,8 @@ import {
   Users,
   Star,
   Send,
+  Globe,
+  RotateCcw,
 } from 'lucide-react';
 import eventsData from './data/events.json';
 import { useCountdown } from './hooks/useCountdown';
@@ -36,7 +38,17 @@ import { useCityWeather } from './hooks/useCityWeather';
 import { useLivePulse } from './hooks/useLivePulse';
 import { MoodSynth, MOOD_OPTIONS } from './utils/moodAudio';
 
-const CHRONOLOGICAL_ORDER = ['auckland', 'sydney', 'tokyo', 'india', 'dubai', 'london', 'rio', 'nyc'];
+const CHRONOLOGICAL_ORDER = [
+  'auckland',
+  'sydney',
+  'tokyo',
+  'india',
+  'dubai',
+  'london',
+  'rio',
+  'nyc',
+  'world',
+];
 
 const STOP_COUNTRY_CODES = {
   auckland: 'nz',
@@ -58,6 +70,7 @@ const STOP_VIBES = {
   london: { primary: '#3b82f6', secondary: '#e11d48', deep: '#091026' },
   rio: { primary: '#00e676', secondary: '#ffea00', deep: '#041d14' },
   nyc: { primary: '#c026d3', secondary: '#06b6d4', deep: '#120624' },
+  world: { primary: '#38bdf8', secondary: '#a855f7', deep: '#070b1e' },
 };
 
 const MOOD_LIGHTING = {
@@ -87,6 +100,8 @@ const MOOD_LIGHTING = {
   },
 };
 
+const STREAM_END_GRACE_MS = 45 * 60 * 1000;
+
 const makeArchiveQueryUrl = (query) =>
   `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`;
 
@@ -101,6 +116,14 @@ function extractYoutubeId(stream) {
     url.match(/youtu\.be\/([a-zA-Z0-9_-]{11})/) ||
     url.match(/youtube\.com\/(?:live|embed)\/([a-zA-Z0-9_-]{11})/);
   return match ? match[1] : '';
+}
+
+function isStopStreamEnded(stop, stream) {
+  if (!stop || stop.id === 'world' || stream?.isGlobal) return false;
+  if (stream?.ended) return true;
+  const targetMs = new Date(stop.targetIso).getTime();
+  if (!Number.isFinite(targetMs)) return false;
+  return Date.now() - targetMs > STREAM_END_GRACE_MS;
 }
 
 const CITY_HIGHLIGHTS = {
@@ -273,6 +296,35 @@ const CITY_HIGHLIGHTS = {
       url: makeArchiveQueryUrl('NYC New Year shorts confetti'),
     },
   ],
+  world: [
+    {
+      id: 'wd-hk',
+      title: 'Hong Kong Victoria Harbour',
+      tag: 'World Tour • Highlight',
+      year: '2026',
+      format: 'Replay',
+      image: 'https://images.unsplash.com/photo-1536599018102-9f803c140fc1?auto=format&fit=crop&w=900&q=80',
+      url: makeArchiveQueryUrl('Hong Kong New Year fireworks 2027 live'),
+    },
+    {
+      id: 'wd-berlin',
+      title: 'Berlin Brandenburg Gate',
+      tag: 'World Tour • Highlight',
+      year: '2026',
+      format: 'Archive',
+      image: 'https://images.unsplash.com/photo-1560969184-10fe8719e047?auto=format&fit=crop&w=900&q=80',
+      url: makeArchiveQueryUrl('Berlin Brandenburg Gate New Year fireworks'),
+    },
+    {
+      id: 'wd-bangkok',
+      title: 'Bangkok Chao Phraya Fireworks',
+      tag: 'World Tour • Shorts',
+      year: '2026',
+      format: 'Shorts',
+      image: 'https://images.unsplash.com/photo-1508009603885-50cf7c579365?auto=format&fit=crop&w=900&q=80',
+      url: makeArchiveQueryUrl('Bangkok New Year fireworks 2027'),
+    },
+  ],
 };
 
 class GlobalPulseErrorBoundary extends Component {
@@ -333,6 +385,16 @@ function CountryFlag({ stopId, fallback, className = 'w-6 h-4' }) {
   useEffect(() => {
     setFailed(false);
   }, [stopId]);
+
+  if (stopId === 'world') {
+    return (
+      <span
+        className={`${className} inline-flex items-center justify-center rounded-[3px] bg-sky-500/20 border border-sky-400/40 text-sky-300 shrink-0`}
+      >
+        <Globe className="w-3.5 h-3.5" />
+      </span>
+    );
+  }
 
   if (!code || failed) {
     return (
@@ -572,7 +634,10 @@ function WeatherIcon({ mode, dayPhase, color }) {
 function RadarCityRow({ stop, isActive, isPreviewed, onSelect, onHoverStart, onHoverEnd }) {
   const countdown = useCountdown(stop.targetIso, stop.timezone);
   const stopVibe = STOP_VIBES[stop.id] || { primary: '#f5c542', secondary: '#a855f7' };
+  const primaryStream = (stop.streams || [])[0];
   const hasLiveEmbed = (stop.streams || []).some((s) => Boolean(extractYoutubeId(s)));
+  const isWorld = stop.id === 'world';
+  const streamEnded = isStopStreamEnded(stop, primaryStream);
 
   return (
     <button
@@ -600,26 +665,41 @@ function RadarCityRow({ stop, isActive, isPreviewed, onSelect, onHoverStart, onH
         <div className="min-w-0">
           <div className="flex items-center gap-1.5">
             <span className="text-xs font-semibold text-white truncate">{stop.city}</span>
-            {hasLiveEmbed && (
-              <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse shrink-0" title="Live stream active" />
+            {hasLiveEmbed && !streamEnded && (
+              <span
+                className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse shrink-0"
+                title="Live stream active"
+              />
             )}
           </div>
-          <div className="text-[10px] text-slate-400">
-            {countdown.localDateDay} • {countdown.dayPhase}
+          <div className="text-[10px] text-slate-400 truncate">
+            {isWorld ? 'Seoul • HK • Bangkok • Berlin' : `${countdown.localDateDay} • ${countdown.dayPhase}`}
           </div>
         </div>
       </div>
 
       <div className="text-right shrink-0">
-        <div className="text-[11px] font-mono text-slate-200">{countdown.localTime}</div>
+        <div className="text-[11px] font-mono text-slate-200">
+          {isWorld ? 'MULTI-CAM' : countdown.localTime}
+        </div>
         <div
           className="text-[10px] font-semibold"
-          style={{ color: countdown.isCelebrated || hasLiveEmbed ? '#34d399' : stopVibe.primary }}
+          style={{
+            color: streamEnded
+              ? '#fbbf24'
+              : hasLiveEmbed || countdown.isCelebrated
+              ? '#34d399'
+              : stopVibe.primary,
+          }}
         >
-          {hasLiveEmbed
+          {isWorld
+            ? 'ALL COUNTRIES'
+            : streamEnded
+            ? 'Stream Ended'
+            : hasLiveEmbed
             ? 'LIVE NOW'
             : countdown.isCelebrated
-            ? 'Live / Done'
+            ? 'Celebrated'
             : `${countdown.days}d ${String(countdown.hours).padStart(2, '0')}h`}
         </div>
       </div>
@@ -725,7 +805,7 @@ function GlobalPulseApp() {
   const [musicEnabled, setMusicEnabled] = useState(true);
   const [musicMood, setMusicMood] = useState('chill_jolly');
   const [audioUnlocked, setAudioUnlocked] = useState(false);
-  const [stageMode, setStageMode] = useState('highlights');
+  const [stageMode, setStageMode] = useState('live');
   const [theaterExpanded, setTheaterExpanded] = useState(false);
   const [archiveFilter, setArchiveFilter] = useState('All');
   const [selectedArchiveItem, setSelectedArchiveItem] = useState(null);
@@ -752,7 +832,8 @@ function GlobalPulseApp() {
   const activeStream = streams[streamIndex] || streams[0] || {};
   const watchUrl = activeStream.watchUrl || activeStop.channelUrl || 'https://www.youtube.com/live';
   const liveEmbedId = useMemo(() => extractYoutubeId(activeStream), [activeStream]);
-  const isWatchingLive = stageMode === 'live' && Boolean(liveEmbedId);
+  const isCurrentStreamEnded = isStopStreamEnded(activeStop, activeStream);
+  const isWatchingVideo = stageMode === 'live' && Boolean(liveEmbedId);
   const hasAnyLiveStream = useMemo(
     () => orderedStops.some((s) => (s.streams || []).some((st) => Boolean(extractYoutubeId(st)))),
     [orderedStops]
@@ -765,7 +846,7 @@ function GlobalPulseApp() {
   );
 
   const countdown = useCountdown(previewStop.targetIso, previewStop.timezone);
-  const weather = useCityWeather(vibeStopId);
+  const weather = useCityWeather(vibeStopId === 'world' ? 'india' : vibeStopId);
 
   const vibe = STOP_VIBES[vibeStopId] || {
     primary: '#f5c542',
@@ -1013,8 +1094,7 @@ function GlobalPulseApp() {
         backgroundImage: `radial-gradient(circle at 18% 18%, ${vibe.primary}38 0%, transparent 48%), radial-gradient(circle at 84% 24%, ${vibe.secondary}36 0%, transparent 50%)`,
       }}
     >
-      {/* Heavy GPU background effects pause automatically during live video for smooth playback */}
-      {!isWatchingLive && (
+      {!isWatchingVideo && (
         <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
           <div
             className="absolute inset-0 transition-colors duration-700"
@@ -1043,7 +1123,7 @@ function GlobalPulseApp() {
         primary={vibe.primary}
         secondary={vibe.secondary}
         durationScale={speedScale}
-        paused={reducedMotion || isWatchingLive}
+        paused={reducedMotion || isWatchingVideo}
       />
 
       <AnimatePresence>
@@ -1177,7 +1257,7 @@ function GlobalPulseApp() {
           <div className="relative z-10 mt-5 flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-[11px] uppercase tracking-wider text-slate-400 mr-1">
-                Spots in {activeStop.city}:
+                Streams in {activeStop.city}:
               </span>
               {streams.map((st, idx) => (
                 <button
@@ -1196,7 +1276,7 @@ function GlobalPulseApp() {
               ))}
             </div>
             <span className="text-[11px] text-slate-400 hidden sm:inline">
-              Hover or tap any city in Midnight Wave Radar to preview vibe, clock &amp; weather
+              Tab #1: Local Stream • Tab #2: Global Multi-City Channel
             </span>
           </div>
         )}
@@ -1208,7 +1288,7 @@ function GlobalPulseApp() {
                 <h2 className="text-xs uppercase tracking-widest text-slate-300 font-bold">
                   Midnight Wave Radar
                 </h2>
-                <span className="text-[10px] text-slate-400">UTC+13 → UTC-5</span>
+                <span className="text-[10px] text-slate-400">UTC+13 → World</span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-1 gap-2">
                 {orderedStops.map((stop) => (
@@ -1227,7 +1307,7 @@ function GlobalPulseApp() {
           )}
 
           <div className={`${theaterExpanded ? 'xl:col-span-12' : 'xl:col-span-6'} relative flex flex-col`}>
-            {!isWatchingLive && (
+            {!isWatchingVideo && (
               <div
                 className="pointer-events-none absolute -inset-2 rounded-[2rem] blur-2xl opacity-55 transition-all duration-700"
                 style={{
@@ -1259,22 +1339,30 @@ function GlobalPulseApp() {
                     style={{
                       backgroundColor:
                         stageMode === 'live'
-                          ? liveEmbedId
+                          ? isCurrentStreamEnded
+                            ? 'rgba(245, 158, 11, 0.28)'
+                            : liveEmbedId
                             ? 'rgba(225, 29, 72, 0.35)'
                             : `${vibe.primary}2b`
                           : 'rgba(255,255,255,0.08)',
                       borderColor:
                         stageMode === 'live'
-                          ? liveEmbedId
+                          ? isCurrentStreamEnded
+                            ? 'rgba(251, 191, 36, 0.8)'
+                            : liveEmbedId
                             ? 'rgba(244, 63, 94, 0.85)'
                             : `${vibe.primary}99`
                           : 'transparent',
                     }}
                   >
-                    <Radio
-                      className={`w-3.5 h-3.5 ${liveEmbedId ? 'text-rose-400 animate-pulse' : 'text-amber-300'}`}
-                    />
-                    {liveEmbedId ? 'Watch Live' : 'Live Status'}
+                    {isCurrentStreamEnded ? (
+                      <RotateCcw className="w-3.5 h-3.5 text-amber-300" />
+                    ) : (
+                      <Radio
+                        className={`w-3.5 h-3.5 ${liveEmbedId ? 'text-rose-400 animate-pulse' : 'text-amber-300'}`}
+                      />
+                    )}
+                    {isCurrentStreamEnded ? '2027 Rewind' : liveEmbedId ? 'Watch Live' : 'Live Status'}
                   </button>
 
                   <button
@@ -1289,7 +1377,7 @@ function GlobalPulseApp() {
                     }}
                   >
                     <Film className="w-3.5 h-3.5" style={{ color: vibe.primary }} />
-                    Rewind
+                    Past Rewind
                   </button>
 
                   <button
@@ -1342,12 +1430,23 @@ function GlobalPulseApp() {
                   theaterExpanded ? 'min-h-[68vh]' : 'min-h-[340px] sm:min-h-[380px]'
                 } w-full bg-slate-950 flex flex-col justify-between overflow-hidden`}
               >
-                {isWatchingLive ? (
+                {isWatchingVideo ? (
                   <div className="relative flex-1 flex flex-col w-full h-full bg-black">
+                    {isCurrentStreamEnded && (
+                      <div className="px-4 py-2 bg-amber-500/15 border-b border-amber-400/30 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-200">
+                        <span className="inline-flex items-center gap-1.5 font-semibold">
+                          <RotateCcw className="w-3.5 h-3.5 text-amber-300" />
+                          Live stream ended • Playing 2027 Celebration Rewind ({activeStop.city})
+                        </span>
+                        <span className="text-[11px] text-amber-100/80">
+                          Switch to Tab #2 for other live countries
+                        </span>
+                      </div>
+                    )}
                     <iframe
                       key={liveEmbedId}
                       src={`https://www.youtube.com/embed/${liveEmbedId}?autoplay=1&rel=0&modestbranding=1&playsinline=1`}
-                      title={`${activeStop.city} Live New Year Stream`}
+                      title={`${activeStop.city} New Year 2027 Stream`}
                       className="w-full flex-1 min-h-[300px] sm:min-h-[360px]"
                       style={{ transform: 'translateZ(0)' }}
                       allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
@@ -1355,8 +1454,14 @@ function GlobalPulseApp() {
                     />
                     <div className="px-4 py-2 bg-slate-950 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-300">
                       <span className="inline-flex items-center gap-1.5">
-                        <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
-                        Watching live inside Global Pulse • {activeStop.city}
+                        <span
+                          className={`w-2 h-2 rounded-full ${
+                            isCurrentStreamEnded ? 'bg-amber-400' : 'bg-rose-500 animate-pulse'
+                          }`}
+                        />
+                        {isCurrentStreamEnded
+                          ? `Live stream ended • Replaying 2027 stream (${activeStop.city})`
+                          : `Watching live inside Global Pulse • ${activeStop.city}`}
                       </span>
                       <a
                         href={watchUrl}
@@ -1391,7 +1496,7 @@ function GlobalPulseApp() {
                               Clickable Rewind &amp; Past NYE Clips • {activeStop.city}
                             </span>
                             <h2 className="text-lg sm:text-xl font-bold text-white mt-2">
-                              Relive {activeStop.city}&apos;s Midnight Magic Until 2027 Goes Live
+                              Relive {activeStop.city}&apos;s Midnight Magic
                             </h2>
                           </div>
                           {selectedArchiveItem && (
@@ -1531,34 +1636,38 @@ function GlobalPulseApp() {
                     {stageMode === 'live' && (
                       <div className="relative z-10 my-auto text-center px-6 max-w-md mx-auto space-y-3">
                         <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-200 border border-amber-400/30">
-                          Live Stream Didn&apos;t Start Yet • Coming Soon
+                          {isCurrentStreamEnded
+                            ? 'Live stream ended'
+                            : "Live Stream Didn't Start Yet • Coming Soon"}
                         </span>
                         <h2 className="text-lg sm:text-xl font-bold text-white inline-flex items-center justify-center gap-2">
                           <CountryFlag stopId={activeStop.id} fallback={activeStop.flag} className="w-6 h-4" />
                           <span>{activeStream.label || activeStop.city}</span>
                         </h2>
                         <p className="text-xs sm:text-sm text-slate-300">
-                          As soon as the broadcast goes live ({activeStop.utcLabel}), the stream
-                          will embed right inside this screen. Until then, arm an alert or check
-                          YouTube directly.
+                          {isCurrentStreamEnded
+                            ? 'This city already welcomed 2027! Check Tab #2 for live global celebrations.'
+                            : `As soon as the broadcast goes live (${activeStop.utcLabel}), the stream will embed right inside this screen.`}
                         </p>
                         <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
-                          <button
-                            type="button"
-                            onClick={toggleNotify}
-                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-slate-950 cursor-pointer"
-                            style={{ backgroundColor: vibe.primary }}
-                          >
-                            <Bell className="w-3.5 h-3.5" />
-                            {notifyArmed ? 'Alert Armed' : 'Notify When Live Starts'}
-                          </button>
+                          {!isCurrentStreamEnded && (
+                            <button
+                              type="button"
+                              onClick={toggleNotify}
+                              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-slate-950 cursor-pointer"
+                              style={{ backgroundColor: vibe.primary }}
+                            >
+                              <Bell className="w-3.5 h-3.5" />
+                              {notifyArmed ? 'Alert Armed' : 'Notify When Live Starts'}
+                            </button>
+                          )}
                           <a
                             href={watchUrl}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/15 border border-white/15 text-white"
                           >
-                            Check on YouTube
+                            Open on YouTube
                             <ExternalLink className="w-3.5 h-3.5" />
                           </a>
                         </div>
@@ -1580,23 +1689,39 @@ function GlobalPulseApp() {
                       {previewStop.city}
                     </div>
                     <div className="text-[11px] text-slate-400 mt-0.5">
-                      {countdown.localDateDay} • {countdown.dayPhase}
+                      {previewStop.id === 'world'
+                        ? 'Global Multi-Timezone Coverage'
+                        : `${countdown.localDateDay} • ${countdown.dayPhase}`}
                     </div>
                   </div>
-                  <div className="flex flex-wrap items-center justify-end gap-1.5">
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/10 whitespace-nowrap">
-                      <WeatherIcon mode={weather.mode} dayPhase={countdown.dayPhase} color={vibe.primary} />
-                      {weather.temp !== null ? `${weather.temp}°C • ${weather.label}` : weather.label}
-                    </span>
-                    <span className="px-2 py-0.5 rounded-md bg-white/10 font-mono whitespace-nowrap">
-                      {countdown.localTime}
-                    </span>
-                  </div>
+                  {previewStop.id !== 'world' && (
+                    <div className="flex flex-wrap items-center justify-end gap-1.5">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/10 whitespace-nowrap">
+                        <WeatherIcon mode={weather.mode} dayPhase={countdown.dayPhase} color={vibe.primary} />
+                        {weather.temp !== null ? `${weather.temp}°C • ${weather.label}` : weather.label}
+                      </span>
+                      <span className="px-2 py-0.5 rounded-md bg-white/10 font-mono whitespace-nowrap">
+                        {countdown.localTime}
+                      </span>
+                    </div>
+                  )}
                 </div>
 
-                {countdown.isCelebrated ? (
-                  <div className="py-5 text-center rounded-2xl bg-white/10 border border-white/20">
+                {previewStop.id === 'world' ? (
+                  <div className="py-4 px-3 text-center rounded-2xl bg-white/5 border border-white/15 space-y-1">
+                    <p className="text-sm font-bold text-white">🌍 Live Around The World</p>
+                    <p className="text-xs text-slate-300">
+                      Seoul, Hong Kong, Bangkok, Qatar, Athens, Berlin &amp; more as midnight rolls across the globe.
+                    </p>
+                  </div>
+                ) : countdown.isCelebrated ? (
+                  <div className="py-5 px-3 text-center rounded-2xl bg-white/10 border border-white/20 space-y-1">
                     <p className="text-lg font-bold text-white">🎉 Happy New Year, {previewStop.city}!</p>
+                    {isStopStreamEnded(previewStop, (previewStop.streams || [])[0]) && (
+                      <p className="text-xs text-amber-300 font-semibold">
+                        Live stream ended • 2027 Rewind available
+                      </p>
+                    )}
                   </div>
                 ) : (
                   <>
@@ -1698,7 +1823,7 @@ function GlobalPulseApp() {
 
       <footer className="relative z-10 w-full max-w-[1540px] mx-auto px-4 sm:px-6 lg:px-8 py-4 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
         <span>Global Pulse • NYE 2027 Live Lounge</span>
-        <span>Built by Monomoy Dikshit • UTC+13 to UTC-5</span>
+        <span>Built by Monomoy Dikshit • UTC+13 to World Tour</span>
       </footer>
     </div>
   );
