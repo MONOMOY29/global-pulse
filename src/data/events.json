@@ -255,14 +255,14 @@
           "utcLabel": "UTC-5",
           "targetIso": "2027-01-01T00:00:00-05:00",
           "landmark": "Times Square Ball Drop",
-          "channelName": "Times Square Live & NYC Countdown",
-          "channelUrl": "https://www.youtube.com/watch?v=5uOGY6VyulA",
+          "channelName": "NYC NYE Live",
+          "channelUrl": "https://www.youtube.com/watch?v=MQCmcJ8w4xc",
           "streams": [
             {
-              "id": "nyc-ts",
-              "label": "Times Square 4K Live Walk",
-              "youtubeId": "5uOGY6VyulA",
-              "watchUrl": "https://www.youtube.com/watch?v=5uOGY6VyulA"
+              "id": "nyc-skyline",
+              "label": "NYC Skyline Fireworks",
+              "youtubeId": "MQCmcJ8w4xc",
+              "watchUrl": "https://www.youtube.com/watch?v=MQCmcJ8w4xc"
             },
             {
               "id": "nyc-global",
@@ -270,12 +270,6 @@
               "isGlobal": true,
               "youtubeId": "3x2kkvykdco",
               "watchUrl": "https://www.youtube.com/watch?v=3x2kkvykdco"
-            },
-            {
-              "id": "nyc-skyline",
-              "label": "NYC Skyline Fireworks",
-              "youtubeId": "MQCmcJ8w4xc",
-              "watchUrl": "https://www.youtube.com/watch?v=MQCmcJ8w4xc"
             }
           ]
         },
