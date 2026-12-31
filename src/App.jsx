@@ -387,7 +387,7 @@ function SafeImage({ src, alt, className, primary = '#ff7a00', secondary = '#10b
 }
 
 function AmbientParticles({ primary, secondary, durationScale = 1, compact = false }) {
-  const count = compact ? 14 : 24;
+  const count = compact ? 12 : 20;
   const particles = useMemo(
     () =>
       Array.from({ length: count }, (_, i) => ({
@@ -432,14 +432,14 @@ function AmbientParticles({ primary, secondary, durationScale = 1, compact = fal
   );
 }
 
-function WeatherOverlay({ mode, primary, secondary, durationScale = 1, reducedMotion = false }) {
+function WeatherOverlay({ mode, primary, secondary, durationScale = 1, paused = false }) {
   const isCompact = typeof window !== 'undefined' && window.innerWidth < 768;
 
   const snowFlakes = useMemo(
     () =>
-      Array.from({ length: isCompact ? 14 : 22 }, (_, i) => ({
+      Array.from({ length: isCompact ? 12 : 18 }, (_, i) => ({
         id: i,
-        left: `${(i * 4.5) % 100}%`,
+        left: `${(i * 5.2) % 100}%`,
         size: 4 + (i % 5),
         duration: (7 + (i % 6) * 1.5) * durationScale,
         delay: (i % 7) * 0.9,
@@ -449,9 +449,9 @@ function WeatherOverlay({ mode, primary, secondary, durationScale = 1, reducedMo
 
   const rainDrops = useMemo(
     () =>
-      Array.from({ length: isCompact ? 16 : 26 }, (_, i) => ({
+      Array.from({ length: isCompact ? 14 : 22 }, (_, i) => ({
         id: i,
-        left: `${(i * 3.8) % 100}%`,
+        left: `${(i * 4.4) % 100}%`,
         height: 18 + (i % 4) * 8,
         duration: (0.75 + (i % 5) * 0.14) * durationScale,
         delay: (i % 8) * 0.18,
@@ -459,7 +459,7 @@ function WeatherOverlay({ mode, primary, secondary, durationScale = 1, reducedMo
     [durationScale, isCompact]
   );
 
-  if (reducedMotion) return null;
+  if (paused) return null;
 
   if (mode === 'snow') {
     return (
@@ -508,14 +508,14 @@ function WeatherOverlay({ mode, primary, secondary, durationScale = 1, reducedMo
             background: `radial-gradient(ellipse at 25% 88%, ${primary}33 0%, transparent 65%)`,
             animation: `mistDrift ${13 * durationScale}s ease-in-out infinite`,
           }}
-          className="absolute inset-x-[-10%] bottom-0 h-72 blur-3xl"
+          className="absolute inset-x-[-10%] bottom-0 h-72 blur-2xl"
         />
         <div
           style={{
             background: `radial-gradient(ellipse at 78% 95%, ${secondary}36 0%, transparent 70%)`,
             animation: `mistDrift ${17 * durationScale}s ease-in-out 2s infinite reverse`,
           }}
-          className="absolute inset-x-[-10%] bottom-0 h-80 blur-3xl"
+          className="absolute inset-x-[-10%] bottom-0 h-80 blur-2xl"
         />
       </div>
     );
@@ -535,9 +535,9 @@ function CountdownUnit({ value, label, primary, secondary }) {
   const safeVal = Number.isFinite(value) ? Math.max(0, value) : 0;
   return (
     <div
-      className="relative overflow-hidden flex flex-col items-center justify-center rounded-2xl px-2 py-3.5 sm:py-4 border border-white/20 backdrop-blur-xl shadow-lg"
+      className="relative overflow-hidden flex flex-col items-center justify-center rounded-2xl px-2 py-3.5 sm:py-4 border border-white/20 shadow-lg"
       style={{
-        background: `linear-gradient(160deg, ${primary}33, rgba(8,12,26,0.82))`,
+        background: `linear-gradient(160deg, ${primary}33, rgba(8,12,26,0.85))`,
         boxShadow: `0 0 20px ${primary}22`,
       }}
     >
@@ -717,10 +717,9 @@ function GlobalPulseApp() {
     return sorted;
   }, [currentEvent]);
 
-  const [activeStopId, setActiveStopId] = useState('auckland');
+  const [activeStopId, setActiveStopId] = useState('sydney');
   const [streamIndex, setStreamIndex] = useState(0);
   const [hoveredStopId, setHoveredStopId] = useState(null);
-  const [pointer, setPointer] = useState({ x: 50, y: 30 });
   const [copied, setCopied] = useState(false);
 
   const [musicEnabled, setMusicEnabled] = useState(true);
@@ -753,6 +752,7 @@ function GlobalPulseApp() {
   const activeStream = streams[streamIndex] || streams[0] || {};
   const watchUrl = activeStream.watchUrl || activeStop.channelUrl || 'https://www.youtube.com/live';
   const liveEmbedId = useMemo(() => extractYoutubeId(activeStream), [activeStream]);
+  const isWatchingLive = stageMode === 'live' && Boolean(liveEmbedId);
   const hasAnyLiveStream = useMemo(
     () => orderedStops.some((s) => (s.streams || []).some((st) => Boolean(extractYoutubeId(st)))),
     [orderedStops]
@@ -857,7 +857,6 @@ function GlobalPulseApp() {
     );
   };
 
-  // Full-screen 4-corner + top-center petal shower that clears cleanly without hazing
   const triggerFireworks = () => {
     synthRef.current?.playFireworks();
     if (reducedMotion) return;
@@ -994,15 +993,6 @@ function GlobalPulseApp() {
     }
   };
 
-  const handleMouseMove = (e) => {
-    if (reducedMotion) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    setPointer({
-      x: ((e.clientX - rect.left) / rect.width) * 100,
-      y: ((e.clientY - rect.top) / rect.height) * 100,
-    });
-  };
-
   const highlights = CITY_HIGHLIGHTS[activeStop.id] || CITY_HIGHLIGHTS.india;
   const filteredHighlights =
     archiveFilter === 'All'
@@ -1017,54 +1007,43 @@ function GlobalPulseApp() {
 
   return (
     <div
-      onMouseMove={handleMouseMove}
       className="min-h-screen flex flex-col justify-between text-slate-100 relative overflow-x-clip transition-colors duration-700"
-      style={{ backgroundColor: vibe.deep }}
+      style={{
+        backgroundColor: vibe.deep,
+        backgroundImage: `radial-gradient(circle at 18% 18%, ${vibe.primary}38 0%, transparent 48%), radial-gradient(circle at 84% 24%, ${vibe.secondary}36 0%, transparent 50%)`,
+      }}
     >
-      <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
-        <motion.div
-          animate={{
-            opacity: !reducedMotion && musicEnabled && audioUnlocked ? lighting.pulseOpacity : 0.45,
-            background: `radial-gradient(circle at ${pointer.x}% ${pointer.y}%, ${vibe.primary}58 0%, transparent 38%), radial-gradient(circle at 18% 18%, ${vibe.primary}50 0%, transparent 56%), radial-gradient(circle at 84% 24%, ${vibe.secondary}4d 0%, transparent 58%)`,
-          }}
-          transition={{
-            opacity: {
-              duration: lighting.auroraDuration / 3,
-              repeat: Infinity,
-              repeatType: 'mirror',
-              ease: 'easeInOut',
-            },
-            background: { duration: 0.4, ease: 'easeOut' },
-          }}
-          className="absolute -inset-24 blur-3xl"
-        />
-        <div
-          className="absolute inset-0 transition-colors duration-700"
-          style={{ backgroundColor: musicEnabled && audioUnlocked ? lighting.tint : 'transparent' }}
-        />
-        <svg
-          viewBox="0 0 1440 420"
-          preserveAspectRatio="none"
-          style={{ animationDuration: `${lighting.waveDuration}s` }}
-          className={`absolute inset-x-0 bottom-0 h-[44vh] w-full opacity-45 ${reducedMotion ? '' : 'animate-wave'}`}
-        >
-          <path
-            d="M0,192 C240,96 420,288 720,192 C1020,96 1220,280 1440,176 L1440,420 L0,420 Z"
-            fill={`${vibe.primary}38`}
+      {/* Heavy GPU background effects pause automatically during live video for smooth playback */}
+      {!isWatchingLive && (
+        <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
+          <div
+            className="absolute inset-0 transition-colors duration-700"
+            style={{ backgroundColor: musicEnabled && audioUnlocked ? lighting.tint : 'transparent' }}
           />
-          <path
-            d="M0,256 C300,170 540,340 840,232 C1120,130 1280,260 1440,218 L1440,420 L0,420 Z"
-            fill={`${vibe.secondary}42`}
-          />
-        </svg>
-      </div>
+          <svg
+            viewBox="0 0 1440 420"
+            preserveAspectRatio="none"
+            style={{ animationDuration: `${lighting.waveDuration}s` }}
+            className={`absolute inset-x-0 bottom-0 h-[44vh] w-full opacity-40 ${reducedMotion ? '' : 'animate-wave'}`}
+          >
+            <path
+              d="M0,192 C240,96 420,288 720,192 C1020,96 1220,280 1440,176 L1440,420 L0,420 Z"
+              fill={`${vibe.primary}35`}
+            />
+            <path
+              d="M0,256 C300,170 540,340 840,232 C1120,130 1280,260 1440,218 L1440,420 L0,420 Z"
+              fill={`${vibe.secondary}3d`}
+            />
+          </svg>
+        </div>
+      )}
 
       <WeatherOverlay
         mode={weather.mode}
         primary={vibe.primary}
         secondary={vibe.secondary}
         durationScale={speedScale}
-        reducedMotion={reducedMotion}
+        paused={reducedMotion || isWatchingLive}
       />
 
       <AnimatePresence>
@@ -1073,7 +1052,7 @@ function GlobalPulseApp() {
             initial={{ opacity: 0, y: -16 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -16 }}
-            className="fixed top-4 left-1/2 -translate-x-1/2 z-[999] px-4 py-2.5 rounded-2xl bg-slate-950/90 border border-white/20 text-xs sm:text-sm text-white shadow-2xl backdrop-blur-xl flex items-center gap-2"
+            className="fixed top-4 left-1/2 -translate-x-1/2 z-[999] px-4 py-2.5 rounded-2xl bg-slate-950/95 border border-white/20 text-xs sm:text-sm text-white shadow-2xl flex items-center gap-2"
           >
             <BellRing className="w-4 h-4 shrink-0" style={{ color: vibe.primary }} />
             <span>{toastMsg}</span>
@@ -1089,7 +1068,7 @@ function GlobalPulseApp() {
               style={{
                 background: `linear-gradient(135deg, ${vibe.primary}38, ${vibe.secondary}38)`,
                 border: `1px solid ${vibe.primary}77`,
-                boxShadow: `0 0 30px ${vibe.primary}55`,
+                boxShadow: `0 0 24px ${vibe.primary}45`,
               }}
               title={`${previewStop.city}, ${previewStop.country}`}
             >
@@ -1115,7 +1094,7 @@ function GlobalPulseApp() {
                   }`}
                 >
                   <span
-                    className={`w-1.5 h-1.5 rounded-full animate-ping ${
+                    className={`w-1.5 h-1.5 rounded-full animate-pulse ${
                       hasAnyLiveStream ? 'bg-rose-400' : 'bg-amber-400'
                     }`}
                   />
@@ -1145,7 +1124,7 @@ function GlobalPulseApp() {
           </div>
 
           <div className="relative z-50 flex flex-wrap items-center gap-2.5">
-            <div className="relative z-50 inline-flex items-center rounded-xl border border-white/15 bg-slate-950/60 backdrop-blur-md">
+            <div className="relative z-50 inline-flex items-center rounded-xl border border-white/15 bg-slate-950/75">
               <button
                 type="button"
                 data-music-control="true"
@@ -1176,7 +1155,7 @@ function GlobalPulseApp() {
               className="group relative overflow-hidden inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-950 cursor-pointer transition-transform active:scale-95"
               style={{
                 background: `linear-gradient(135deg, ${vibe.primary}, ${vibe.secondary})`,
-                boxShadow: `0 0 26px ${vibe.primary}70`,
+                boxShadow: `0 0 22px ${vibe.primary}60`,
               }}
             >
               <Sparkles className="w-4 h-4" />
@@ -1224,7 +1203,7 @@ function GlobalPulseApp() {
 
         <main className="relative z-10 mt-4 grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch">
           {!theaterExpanded && (
-            <section className="xl:col-span-3 rounded-3xl p-4 bg-white/[0.05] border border-white/12 backdrop-blur-xl flex flex-col justify-between space-y-2.5">
+            <section className="xl:col-span-3 rounded-3xl p-4 bg-slate-950/55 border border-white/12 flex flex-col justify-between space-y-2.5">
               <div className="flex items-center justify-between px-1 pb-1">
                 <h2 className="text-xs uppercase tracking-widest text-slate-300 font-bold">
                   Midnight Wave Radar
@@ -1248,287 +1227,211 @@ function GlobalPulseApp() {
           )}
 
           <div className={`${theaterExpanded ? 'xl:col-span-12' : 'xl:col-span-6'} relative flex flex-col`}>
-            <div
-              className="pointer-events-none absolute -inset-2 rounded-[2rem] blur-2xl opacity-65 transition-all duration-700"
-              style={{
-                background: `linear-gradient(120deg, ${vibe.primary}77, ${vibe.secondary}77)`,
-              }}
-            />
+            {!isWatchingLive && (
+              <div
+                className="pointer-events-none absolute -inset-2 rounded-[2rem] blur-2xl opacity-55 transition-all duration-700"
+                style={{
+                  background: `linear-gradient(120deg, ${vibe.primary}66, ${vibe.secondary}66)`,
+                }}
+              />
+            )}
 
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={`${activeStop.id}-${streamIndex}`}
-                initial={{ opacity: 0, scale: 0.985 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.985 }}
-                transition={{ duration: reducedMotion ? 0 : 0.25 }}
-                className="relative flex-1 flex flex-col rounded-3xl overflow-hidden bg-slate-950/90 border border-white/15 shadow-2xl"
-              >
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 px-4 sm:px-5 py-3 bg-white/[0.05] border-b border-white/10">
-                  <div className="flex items-center gap-2 text-xs sm:text-sm min-w-0">
-                    <Tv className="w-4 h-4 shrink-0" style={{ color: vibe.primary }} />
-                    <CountryFlag stopId={activeStop.id} fallback={activeStop.flag} className="w-5 h-3.5" />
-                    <span className="font-semibold text-white truncate">
-                      {activeStream.label || activeStop.city}
-                    </span>
-                    <span className="text-slate-500 hidden sm:inline">•</span>
-                    <span className="text-slate-300 hidden 2xl:inline-flex items-center gap-1 truncate">
-                      <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                      {activeStop.landmark}
-                    </span>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-1.5 w-full sm:w-auto sm:justify-end">
-                    <button
-                      type="button"
-                      onClick={() => setStageMode('live')}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs border cursor-pointer transition"
-                      style={{
-                        backgroundColor:
-                          stageMode === 'live'
-                            ? liveEmbedId
-                              ? 'rgba(225, 29, 72, 0.35)'
-                              : `${vibe.primary}2b`
-                            : 'rgba(255,255,255,0.08)',
-                        borderColor:
-                          stageMode === 'live'
-                            ? liveEmbedId
-                              ? 'rgba(244, 63, 94, 0.85)'
-                              : `${vibe.primary}99`
-                            : 'transparent',
-                      }}
-                    >
-                      <Radio
-                        className={`w-3.5 h-3.5 ${liveEmbedId ? 'text-rose-400 animate-pulse' : 'text-amber-300'}`}
-                      />
-                      {liveEmbedId ? 'Watch Live' : 'Live Status'}
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setStageMode('highlights')}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs border cursor-pointer transition"
-                      style={{
-                        backgroundColor:
-                          stageMode === 'highlights' ? `${vibe.primary}2b` : 'rgba(255,255,255,0.08)',
-                        borderColor:
-                          stageMode === 'highlights' ? `${vibe.primary}99` : 'transparent',
-                      }}
-                    >
-                      <Film className="w-3.5 h-3.5" style={{ color: vibe.primary }} />
-                      Rewind
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setStageMode('shorts')}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs border cursor-pointer transition"
-                      style={{
-                        backgroundColor:
-                          stageMode === 'shorts' ? `${vibe.primary}2b` : 'rgba(255,255,255,0.08)',
-                        borderColor: stageMode === 'shorts' ? `${vibe.primary}99` : 'transparent',
-                      }}
-                    >
-                      <Clapperboard className="w-3.5 h-3.5 text-sky-300" />
-                      Shorts &amp; Archive
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setTheaterExpanded((v) => !v)}
-                      title={theaterExpanded ? 'Exit stretched view' : 'Stretch player'}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs bg-white/10 hover:bg-white/15 text-slate-100 cursor-pointer transition"
-                    >
-                      {theaterExpanded ? (
-                        <>
-                          <Minimize2 className="w-3.5 h-3.5" />
-                          Shrink
-                        </>
-                      ) : (
-                        <>
-                          <Maximize2 className="w-3.5 h-3.5" />
-                          Stretch
-                        </>
-                      )}
-                    </button>
-
-                    <a
-                      href={watchUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-600/85 hover:bg-rose-600 text-xs font-semibold text-white transition"
-                    >
-                      YouTube
-                      <ExternalLink className="w-3.5 h-3.5" />
-                    </a>
-                  </div>
+            <div className="relative flex-1 flex flex-col rounded-3xl overflow-hidden bg-slate-950/95 border border-white/15 shadow-2xl">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 px-4 sm:px-5 py-3 bg-white/[0.05] border-b border-white/10">
+                <div className="flex items-center gap-2 text-xs sm:text-sm min-w-0">
+                  <Tv className="w-4 h-4 shrink-0" style={{ color: vibe.primary }} />
+                  <CountryFlag stopId={activeStop.id} fallback={activeStop.flag} className="w-5 h-3.5" />
+                  <span className="font-semibold text-white truncate">
+                    {activeStream.label || activeStop.city}
+                  </span>
+                  <span className="text-slate-500 hidden sm:inline">•</span>
+                  <span className="text-slate-300 hidden 2xl:inline-flex items-center gap-1 truncate">
+                    <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                    {activeStop.landmark}
+                  </span>
                 </div>
 
-                <div
-                  className={`relative flex-1 ${
-                    theaterExpanded ? 'min-h-[65vh]' : 'min-h-[340px] sm:min-h-[380px]'
-                  } w-full bg-slate-950 flex flex-col justify-between overflow-hidden`}
-                >
-                  {stageMode === 'live' && liveEmbedId ? (
-                    <div className="relative flex-1 flex flex-col w-full h-full bg-black">
-                      <iframe
-                        key={liveEmbedId}
-                        src={`https://www.youtube.com/embed/${liveEmbedId}?autoplay=1&rel=0&modestbranding=1`}
-                        title={`${activeStop.city} Live New Year Stream`}
-                        className="w-full flex-1 min-h-[300px] sm:min-h-[360px]"
-                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                        allowFullScreen
-                      />
-                      <div className="px-4 py-2 bg-slate-950/95 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-300">
-                        <span className="inline-flex items-center gap-1.5">
-                          <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
-                          Watching live inside Global Pulse • {activeStop.city}
-                        </span>
-                        <a
-                          href={watchUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-rose-300 hover:text-rose-200 font-semibold"
-                        >
-                          Stream blocked or buffering? Open on YouTube
-                          <ExternalLink className="w-3 h-3" />
-                        </a>
-                      </div>
+                <div className="flex flex-wrap items-center gap-1.5 w-full sm:w-auto sm:justify-end">
+                  <button
+                    type="button"
+                    onClick={() => setStageMode('live')}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs border cursor-pointer transition"
+                    style={{
+                      backgroundColor:
+                        stageMode === 'live'
+                          ? liveEmbedId
+                            ? 'rgba(225, 29, 72, 0.35)'
+                            : `${vibe.primary}2b`
+                          : 'rgba(255,255,255,0.08)',
+                      borderColor:
+                        stageMode === 'live'
+                          ? liveEmbedId
+                            ? 'rgba(244, 63, 94, 0.85)'
+                            : `${vibe.primary}99`
+                          : 'transparent',
+                    }}
+                  >
+                    <Radio
+                      className={`w-3.5 h-3.5 ${liveEmbedId ? 'text-rose-400 animate-pulse' : 'text-amber-300'}`}
+                    />
+                    {liveEmbedId ? 'Watch Live' : 'Live Status'}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setStageMode('highlights')}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs border cursor-pointer transition"
+                    style={{
+                      backgroundColor:
+                        stageMode === 'highlights' ? `${vibe.primary}2b` : 'rgba(255,255,255,0.08)',
+                      borderColor:
+                        stageMode === 'highlights' ? `${vibe.primary}99` : 'transparent',
+                    }}
+                  >
+                    <Film className="w-3.5 h-3.5" style={{ color: vibe.primary }} />
+                    Rewind
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setStageMode('shorts')}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs border cursor-pointer transition"
+                    style={{
+                      backgroundColor:
+                        stageMode === 'shorts' ? `${vibe.primary}2b` : 'rgba(255,255,255,0.08)',
+                      borderColor: stageMode === 'shorts' ? `${vibe.primary}99` : 'transparent',
+                    }}
+                  >
+                    <Clapperboard className="w-3.5 h-3.5 text-sky-300" />
+                    Shorts &amp; Archive
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setTheaterExpanded((v) => !v)}
+                    title={theaterExpanded ? 'Exit stretched view' : 'Stretch player'}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs bg-white/10 hover:bg-white/15 text-slate-100 cursor-pointer transition"
+                  >
+                    {theaterExpanded ? (
+                      <>
+                        <Minimize2 className="w-3.5 h-3.5" />
+                        Shrink
+                      </>
+                    ) : (
+                      <>
+                        <Maximize2 className="w-3.5 h-3.5" />
+                        Stretch
+                      </>
+                    )}
+                  </button>
+
+                  <a
+                    href={watchUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-600/85 hover:bg-rose-600 text-xs font-semibold text-white transition"
+                  >
+                    YouTube
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                </div>
+              </div>
+
+              <div
+                className={`relative flex-1 ${
+                  theaterExpanded ? 'min-h-[68vh]' : 'min-h-[340px] sm:min-h-[380px]'
+                } w-full bg-slate-950 flex flex-col justify-between overflow-hidden`}
+              >
+                {isWatchingLive ? (
+                  <div className="relative flex-1 flex flex-col w-full h-full bg-black">
+                    <iframe
+                      key={liveEmbedId}
+                      src={`https://www.youtube.com/embed/${liveEmbedId}?autoplay=1&rel=0&modestbranding=1&playsinline=1`}
+                      title={`${activeStop.city} Live New Year Stream`}
+                      className="w-full flex-1 min-h-[300px] sm:min-h-[360px]"
+                      style={{ transform: 'translateZ(0)' }}
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                      allowFullScreen
+                    />
+                    <div className="px-4 py-2 bg-slate-950 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-300">
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
+                        Watching live inside Global Pulse • {activeStop.city}
+                      </span>
+                      <a
+                        href={watchUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-rose-300 hover:text-rose-200 font-semibold"
+                      >
+                        Stream blocked or buffering? Open on YouTube
+                        <ExternalLink className="w-3 h-3" />
+                      </a>
                     </div>
-                  ) : (
-                    <>
-                      <SafeImage
-                        src={(selectedArchiveItem || highlights[0]).image}
-                        alt={activeStop.city}
-                        primary={vibe.primary}
-                        secondary={vibe.secondary}
-                        className="absolute inset-0 w-full h-full object-cover opacity-35 scale-105 transition-all duration-700"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/65 to-slate-950/35" />
+                  </div>
+                ) : (
+                  <>
+                    <SafeImage
+                      src={(selectedArchiveItem || highlights[0]).image}
+                      alt={activeStop.city}
+                      primary={vibe.primary}
+                      secondary={vibe.secondary}
+                      className="absolute inset-0 w-full h-full object-cover opacity-35 scale-105 transition-all duration-700"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/65 to-slate-950/35" />
 
-                      {stageMode === 'highlights' && (
-                        <>
-                          <div className="relative z-10 px-5 pt-5 flex flex-wrap items-start justify-between gap-3">
-                            <div>
-                              <span
-                                className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-full border border-white/15 backdrop-blur-md"
-                                style={{ backgroundColor: `${vibe.primary}25` }}
-                              >
-                                Clickable Rewind &amp; Past NYE Clips • {activeStop.city}
+                    {stageMode === 'highlights' && (
+                      <>
+                        <div className="relative z-10 px-5 pt-5 flex flex-wrap items-start justify-between gap-3">
+                          <div>
+                            <span
+                              className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-full border border-white/15"
+                              style={{ backgroundColor: `${vibe.primary}25` }}
+                            >
+                              Clickable Rewind &amp; Past NYE Clips • {activeStop.city}
+                            </span>
+                            <h2 className="text-lg sm:text-xl font-bold text-white mt-2">
+                              Relive {activeStop.city}&apos;s Midnight Magic Until 2027 Goes Live
+                            </h2>
+                          </div>
+                          {selectedArchiveItem && (
+                            <div className="flex items-center gap-2 bg-slate-950/85 border border-white/15 rounded-xl px-3 py-2 text-xs">
+                              <span className="text-slate-300 truncate max-w-[180px]">
+                                {selectedArchiveItem.title}
                               </span>
-                              <h2 className="text-lg sm:text-xl font-bold text-white mt-2">
-                                Relive {activeStop.city}&apos;s Midnight Magic Until 2027 Goes Live
-                              </h2>
-                            </div>
-                            {selectedArchiveItem && (
-                              <div className="flex items-center gap-2 bg-slate-950/85 border border-white/15 rounded-xl px-3 py-2 text-xs">
-                                <span className="text-slate-300 truncate max-w-[180px]">
-                                  {selectedArchiveItem.title}
-                                </span>
-                                <a
-                                  href={selectedArchiveItem.url}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-1 font-semibold text-rose-300 hover:text-rose-200"
-                                >
-                                  Watch <ExternalLink className="w-3 h-3" />
-                                </a>
-                                <button
-                                  type="button"
-                                  onClick={() => setSelectedArchiveItem(null)}
-                                  aria-label="Clear selected clip"
-                                  className="text-slate-400 hover:text-white cursor-pointer"
-                                >
-                                  <X className="w-3.5 h-3.5" />
-                                </button>
-                              </div>
-                            )}
-                          </div>
-
-                          <div className="relative z-10 pb-5 overflow-hidden">
-                            <div className={`${reducedMotion ? 'flex overflow-x-auto' : 'animate-filmstrip'} gap-3 px-4`}>
-                              {[...highlights, ...highlights].map((item, i) => (
-                                <button
-                                  type="button"
-                                  key={`${item.id}-${i}`}
-                                  onClick={() => {
-                                    setSelectedArchiveItem(item);
-                                    window.open(item.url, '_blank', 'noopener,noreferrer');
-                                  }}
-                                  className="group w-56 sm:w-64 shrink-0 rounded-2xl overflow-hidden border border-white/15 hover:border-white/40 bg-slate-900/85 backdrop-blur-md shadow-lg text-left transition cursor-pointer"
-                                >
-                                  <div className="relative h-28 sm:h-32 w-full overflow-hidden">
-                                    <SafeImage
-                                      src={item.image}
-                                      alt={item.title}
-                                      primary={vibe.primary}
-                                      secondary={vibe.secondary}
-                                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                                    />
-                                    <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-950/85 text-[10px] font-semibold text-white border border-white/15">
-                                      <Play className="w-2.5 h-2.5" style={{ color: vibe.primary }} />
-                                      {item.format}
-                                    </span>
-                                  </div>
-                                  <div className="p-2.5">
-                                    <div
-                                      className="text-[10px] font-bold uppercase tracking-wider"
-                                      style={{ color: vibe.primary }}
-                                    >
-                                      {item.tag}
-                                    </div>
-                                    <div className="text-xs font-semibold text-white truncate mt-0.5">
-                                      {item.title}
-                                    </div>
-                                  </div>
-                                </button>
-                              ))}
-                            </div>
-                          </div>
-                        </>
-                      )}
-
-                      {stageMode === 'shorts' && (
-                        <div className="relative z-10 p-5 flex flex-col justify-between h-full">
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <div>
-                              <h2 className="text-base sm:text-lg font-bold text-white">
-                                {activeStop.city} Shorts &amp; Past Celebrations
-                              </h2>
-                              <p className="text-xs text-slate-300">
-                                Open recorded fireworks, Shorts cuts, and prior-year countdowns on YouTube.
-                              </p>
-                            </div>
-                            <div className="flex items-center gap-1.5">
-                              {['All', 'Shorts', 'Replay', 'Archive'].map((tab) => (
-                                <button
-                                  type="button"
-                                  key={tab}
-                                  onClick={() => setArchiveFilter(tab)}
-                                  className="px-2.5 py-1 rounded-full text-[11px] font-semibold border cursor-pointer"
-                                  style={{
-                                    backgroundColor:
-                                      archiveFilter === tab ? `${vibe.primary}30` : 'rgba(255,255,255,0.06)',
-                                    borderColor:
-                                      archiveFilter === tab ? `${vibe.primary}aa` : 'rgba(255,255,255,0.14)',
-                                  }}
-                                >
-                                  {tab}
-                                </button>
-                              ))}
-                            </div>
-                          </div>
-
-                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4">
-                            {filteredHighlights.map((item) => (
                               <a
-                                key={item.id}
-                                href={item.url}
+                                href={selectedArchiveItem.url}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="group rounded-2xl overflow-hidden border border-white/15 hover:border-white/40 bg-slate-900/85 backdrop-blur-md transition"
+                                className="inline-flex items-center gap-1 font-semibold text-rose-300 hover:text-rose-200"
                               >
-                                <div className="h-24 w-full overflow-hidden">
+                                Watch <ExternalLink className="w-3 h-3" />
+                              </a>
+                              <button
+                                type="button"
+                                onClick={() => setSelectedArchiveItem(null)}
+                                aria-label="Clear selected clip"
+                                className="text-slate-400 hover:text-white cursor-pointer"
+                              >
+                                <X className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="relative z-10 pb-5 overflow-hidden">
+                          <div className={`${reducedMotion ? 'flex overflow-x-auto' : 'animate-filmstrip'} gap-3 px-4`}>
+                            {[...highlights, ...highlights].map((item, i) => (
+                              <button
+                                type="button"
+                                key={`${item.id}-${i}`}
+                                onClick={() => {
+                                  setSelectedArchiveItem(item);
+                                  window.open(item.url, '_blank', 'noopener,noreferrer');
+                                }}
+                                className="group w-56 sm:w-64 shrink-0 rounded-2xl overflow-hidden border border-white/15 hover:border-white/40 bg-slate-900/85 shadow-lg text-left transition cursor-pointer"
+                              >
+                                <div className="relative h-28 sm:h-32 w-full overflow-hidden">
                                   <SafeImage
                                     src={item.image}
                                     alt={item.title}
@@ -1536,70 +1439,140 @@ function GlobalPulseApp() {
                                     secondary={vibe.secondary}
                                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                                   />
+                                  <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-950/85 text-[10px] font-semibold text-white border border-white/15">
+                                    <Play className="w-2.5 h-2.5" style={{ color: vibe.primary }} />
+                                    {item.format}
+                                  </span>
                                 </div>
                                 <div className="p-2.5">
-                                  <div className="flex items-center justify-between text-[10px] font-bold uppercase">
-                                    <span style={{ color: vibe.primary }}>
-                                      {item.year} • {item.format}
-                                    </span>
-                                    <ExternalLink className="w-3 h-3 text-slate-400" />
+                                  <div
+                                    className="text-[10px] font-bold uppercase tracking-wider"
+                                    style={{ color: vibe.primary }}
+                                  >
+                                    {item.tag}
                                   </div>
                                   <div className="text-xs font-semibold text-white truncate mt-0.5">
                                     {item.title}
                                   </div>
                                 </div>
-                              </a>
+                              </button>
                             ))}
                           </div>
                         </div>
-                      )}
+                      </>
+                    )}
 
-                      {stageMode === 'live' && (
-                        <div className="relative z-10 my-auto text-center px-6 max-w-md mx-auto space-y-3">
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-200 border border-amber-400/30">
-                            Live Stream Didn&apos;t Start Yet • Coming Soon
-                          </span>
-                          <h2 className="text-lg sm:text-xl font-bold text-white inline-flex items-center justify-center gap-2">
-                            <CountryFlag stopId={activeStop.id} fallback={activeStop.flag} className="w-6 h-4" />
-                            <span>{activeStream.label || activeStop.city}</span>
-                          </h2>
-                          <p className="text-xs sm:text-sm text-slate-300">
-                            As soon as the broadcast goes live ({activeStop.utcLabel}), the stream
-                            will embed right inside this screen. Until then, arm an alert or check
-                            YouTube directly.
-                          </p>
-                          <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
-                            <button
-                              type="button"
-                              onClick={toggleNotify}
-                              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-slate-950 cursor-pointer"
-                              style={{ backgroundColor: vibe.primary }}
-                            >
-                              <Bell className="w-3.5 h-3.5" />
-                              {notifyArmed ? 'Alert Armed' : 'Notify When Live Starts'}
-                            </button>
-                            <a
-                              href={watchUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/15 border border-white/15 text-white"
-                            >
-                              Check on YouTube
-                              <ExternalLink className="w-3.5 h-3.5" />
-                            </a>
+                    {stageMode === 'shorts' && (
+                      <div className="relative z-10 p-5 flex flex-col justify-between h-full">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <h2 className="text-base sm:text-lg font-bold text-white">
+                              {activeStop.city} Shorts &amp; Past Celebrations
+                            </h2>
+                            <p className="text-xs text-slate-300">
+                              Open recorded fireworks, Shorts cuts, and prior-year countdowns on YouTube.
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            {['All', 'Shorts', 'Replay', 'Archive'].map((tab) => (
+                              <button
+                                type="button"
+                                key={tab}
+                                onClick={() => setArchiveFilter(tab)}
+                                className="px-2.5 py-1 rounded-full text-[11px] font-semibold border cursor-pointer"
+                                style={{
+                                  backgroundColor:
+                                    archiveFilter === tab ? `${vibe.primary}30` : 'rgba(255,255,255,0.06)',
+                                  borderColor:
+                                    archiveFilter === tab ? `${vibe.primary}aa` : 'rgba(255,255,255,0.14)',
+                                }}
+                              >
+                                {tab}
+                              </button>
+                            ))}
                           </div>
                         </div>
-                      )}
-                    </>
-                  )}
-                </div>
-              </motion.div>
-            </AnimatePresence>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4">
+                          {filteredHighlights.map((item) => (
+                            <a
+                              key={item.id}
+                              href={item.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="group rounded-2xl overflow-hidden border border-white/15 hover:border-white/40 bg-slate-900/85 transition"
+                            >
+                              <div className="h-24 w-full overflow-hidden">
+                                <SafeImage
+                                  src={item.image}
+                                  alt={item.title}
+                                  primary={vibe.primary}
+                                  secondary={vibe.secondary}
+                                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                                />
+                              </div>
+                              <div className="p-2.5">
+                                <div className="flex items-center justify-between text-[10px] font-bold uppercase">
+                                  <span style={{ color: vibe.primary }}>
+                                    {item.year} • {item.format}
+                                  </span>
+                                  <ExternalLink className="w-3 h-3 text-slate-400" />
+                                </div>
+                                <div className="text-xs font-semibold text-white truncate mt-0.5">
+                                  {item.title}
+                                </div>
+                              </div>
+                            </a>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {stageMode === 'live' && (
+                      <div className="relative z-10 my-auto text-center px-6 max-w-md mx-auto space-y-3">
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-200 border border-amber-400/30">
+                          Live Stream Didn&apos;t Start Yet • Coming Soon
+                        </span>
+                        <h2 className="text-lg sm:text-xl font-bold text-white inline-flex items-center justify-center gap-2">
+                          <CountryFlag stopId={activeStop.id} fallback={activeStop.flag} className="w-6 h-4" />
+                          <span>{activeStream.label || activeStop.city}</span>
+                        </h2>
+                        <p className="text-xs sm:text-sm text-slate-300">
+                          As soon as the broadcast goes live ({activeStop.utcLabel}), the stream
+                          will embed right inside this screen. Until then, arm an alert or check
+                          YouTube directly.
+                        </p>
+                        <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+                          <button
+                            type="button"
+                            onClick={toggleNotify}
+                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-slate-950 cursor-pointer"
+                            style={{ backgroundColor: vibe.primary }}
+                          >
+                            <Bell className="w-3.5 h-3.5" />
+                            {notifyArmed ? 'Alert Armed' : 'Notify When Live Starts'}
+                          </button>
+                          <a
+                            href={watchUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/15 border border-white/15 text-white"
+                          >
+                            Check on YouTube
+                            <ExternalLink className="w-3.5 h-3.5" />
+                          </a>
+                        </div>
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            </div>
           </div>
 
           {!theaterExpanded && (
             <aside className="xl:col-span-3 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-1 gap-4">
-              <div className="rounded-3xl p-5 bg-white/[0.06] border border-white/15 backdrop-blur-xl shadow-xl">
+              <div className="rounded-3xl p-5 bg-slate-950/60 border border-white/15 shadow-xl">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300 mb-3">
                   <div>
                     <div className="inline-flex items-center gap-1.5 font-semibold text-white">
@@ -1640,7 +1613,7 @@ function GlobalPulseApp() {
                 )}
               </div>
 
-              <div className="rounded-3xl p-5 bg-white/[0.05] border border-white/12 backdrop-blur-xl flex flex-col justify-between gap-3">
+              <div className="rounded-3xl p-5 bg-slate-950/55 border border-white/12 flex flex-col justify-between gap-3">
                 <div>
                   <h2 className="text-sm font-semibold text-white mb-1.5">✨ Host&apos;s Lounge Note</h2>
                   <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">{currentEvent.hostNote}</p>
