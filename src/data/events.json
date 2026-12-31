@@ -106,14 +106,14 @@
           "utcLabel": "UTC+9",
           "targetIso": "2027-01-01T00:00:00+09:00",
           "landmark": "Shibuya & Tokyo Tower",
-          "channelName": "EarthCam / Tokyo Live",
-          "channelUrl": "https://www.youtube.com/@earthcam/streams",
+          "channelName": "Rion Ishida / Tokyo Live",
+          "channelUrl": "https://www.youtube.com/watch?v=ktg5-hj_0zQ",
           "streams": [
             {
               "id": "tk-shibuya",
-              "label": "Shibuya Crossing",
-              "youtubeId": "",
-              "watchUrl": "https://www.youtube.com/results?search_query=Tokyo+Shibuya+New+Year+live"
+              "label": "Shibuya Street Live",
+              "youtubeId": "ktg5-hj_0zQ",
+              "watchUrl": "https://www.youtube.com/watch?v=ktg5-hj_0zQ"
             },
             {
               "id": "tk-tower",
