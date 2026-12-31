@@ -24,10 +24,16 @@ import {
   ChevronDown,
   Play,
   X,
+  Maximize2,
+  Minimize2,
+  Users,
+  Star,
+  Send,
 } from 'lucide-react';
 import eventsData from './data/events.json';
 import { useCountdown } from './hooks/useCountdown';
 import { useCityWeather } from './hooks/useCityWeather';
+import { useLivePulse } from './hooks/useLivePulse';
 import { MoodSynth, MOOD_OPTIONS } from './utils/moodAudio';
 
 const CHRONOLOGICAL_ORDER = ['auckland', 'sydney', 'tokyo', 'india', 'dubai', 'london', 'rio', 'nyc'];
@@ -83,6 +89,19 @@ const MOOD_LIGHTING = {
 
 const makeArchiveQueryUrl = (query) =>
   `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`;
+
+function extractYoutubeId(stream) {
+  const direct = String(stream?.youtubeId || '').trim();
+  if (/^[a-zA-Z0-9_-]{11}$/.test(direct)) return direct;
+
+  const url = String(stream?.watchUrl || '').trim();
+  if (!url) return '';
+  const match =
+    url.match(/[?&]v=([a-zA-Z0-9_-]{11})/) ||
+    url.match(/youtu\.be\/([a-zA-Z0-9_-]{11})/) ||
+    url.match(/youtube\.com\/(?:live|embed)\/([a-zA-Z0-9_-]{11})/);
+  return match ? match[1] : '';
+}
 
 const CITY_HIGHLIGHTS = {
   india: [
@@ -552,6 +571,7 @@ function WeatherIcon({ mode, dayPhase, color }) {
 function RadarCityRow({ stop, isActive, isPreviewed, onSelect, onHoverStart, onHoverEnd }) {
   const countdown = useCountdown(stop.targetIso, stop.timezone);
   const stopVibe = STOP_VIBES[stop.id] || { primary: '#f5c542', secondary: '#a855f7' };
+  const hasLiveEmbed = (stop.streams || []).some((s) => Boolean(extractYoutubeId(s)));
 
   return (
     <button
@@ -577,7 +597,12 @@ function RadarCityRow({ stop, isActive, isPreviewed, onSelect, onHoverStart, onH
       <div className="flex items-center gap-2.5 min-w-0">
         <CountryFlag stopId={stop.id} fallback={stop.flag} className="w-6 h-4" />
         <div className="min-w-0">
-          <div className="text-xs font-semibold text-white truncate">{stop.city}</div>
+          <div className="flex items-center gap-1.5">
+            <span className="text-xs font-semibold text-white truncate">{stop.city}</span>
+            {hasLiveEmbed && (
+              <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse shrink-0" title="Live stream active" />
+            )}
+          </div>
           <div className="text-[10px] text-slate-400">
             {countdown.localDateDay} • {countdown.dayPhase}
           </div>
@@ -588,9 +613,11 @@ function RadarCityRow({ stop, isActive, isPreviewed, onSelect, onHoverStart, onH
         <div className="text-[11px] font-mono text-slate-200">{countdown.localTime}</div>
         <div
           className="text-[10px] font-semibold"
-          style={{ color: countdown.isCelebrated ? '#34d399' : stopVibe.primary }}
+          style={{ color: countdown.isCelebrated || hasLiveEmbed ? '#34d399' : stopVibe.primary }}
         >
-          {countdown.isCelebrated
+          {hasLiveEmbed
+            ? 'LIVE NOW'
+            : countdown.isCelebrated
             ? 'Live / Done'
             : `${countdown.days}d ${String(countdown.hours).padStart(2, '0')}h`}
         </div>
@@ -672,6 +699,8 @@ function MoodDropdown({ value, onChange, vibe, disabled }) {
 
 function GlobalPulseApp() {
   const reducedMotion = usePrefersReducedMotion();
+  const livePulse = useLivePulse();
+
   const [selectedEventId] = useState(eventsData.activeEventId);
   const currentEvent = useMemo(
     () => eventsData.events.find((e) => e.id === selectedEventId) || eventsData.events[0],
@@ -687,7 +716,7 @@ function GlobalPulseApp() {
     return sorted;
   }, [currentEvent]);
 
-  const [activeStopId, setActiveStopId] = useState('india');
+  const [activeStopId, setActiveStopId] = useState('auckland');
   const [streamIndex, setStreamIndex] = useState(0);
   const [hoveredStopId, setHoveredStopId] = useState(null);
   const [pointer, setPointer] = useState({ x: 50, y: 30 });
@@ -697,13 +726,23 @@ function GlobalPulseApp() {
   const [musicMood, setMusicMood] = useState('chill_jolly');
   const [audioUnlocked, setAudioUnlocked] = useState(false);
   const [stageMode, setStageMode] = useState('highlights');
+  const [theaterExpanded, setTheaterExpanded] = useState(false);
   const [archiveFilter, setArchiveFilter] = useState('All');
   const [selectedArchiveItem, setSelectedArchiveItem] = useState(null);
   const [notifyArmed, setNotifyArmed] = useState(false);
   const [toastMsg, setToastMsg] = useState('');
 
+  // Quick feedback state
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [feedbackRating, setFeedbackRating] = useState(5);
+  const [feedbackText, setFeedbackText] = useState('');
+  const [feedbackSent, setFeedbackSent] = useState(false);
+  const [feedbackSending, setFeedbackSending] = useState(false);
+
   const synthRef = useRef(null);
   if (!synthRef.current) synthRef.current = new MoodSynth();
+  const lastConfettiMsRef = useRef(0);
+  const confettiTimerRef = useRef(null);
 
   const activeStop = useMemo(
     () => orderedStops.find((s) => s.id === activeStopId) || orderedStops[0],
@@ -713,6 +752,11 @@ function GlobalPulseApp() {
   const streams = activeStop.streams || [];
   const activeStream = streams[streamIndex] || streams[0] || {};
   const watchUrl = activeStream.watchUrl || activeStop.channelUrl || 'https://www.youtube.com/live';
+  const liveEmbedId = useMemo(() => extractYoutubeId(activeStream), [activeStream]);
+  const hasAnyLiveStream = useMemo(
+    () => orderedStops.some((s) => (s.streams || []).some((st) => Boolean(extractYoutubeId(st)))),
+    [orderedStops]
+  );
 
   const vibeStopId = hoveredStopId || activeStop.id;
   const previewStop = useMemo(
@@ -741,6 +785,15 @@ function GlobalPulseApp() {
     setStreamIndex(0);
     setSelectedArchiveItem(null);
   }, [activeStop.id]);
+
+  // Auto-open embedded live player inside the platform whenever a stream goes live
+  useEffect(() => {
+    if (liveEmbedId) {
+      setStageMode('live');
+    } else if (stageMode === 'live') {
+      setStageMode('highlights');
+    }
+  }, [liveEmbedId, activeStop.id, streamIndex]);
 
   useEffect(() => {
     if (!musicEnabled) return;
@@ -805,75 +858,96 @@ function GlobalPulseApp() {
     );
   };
 
+  // Full-screen 4-corner + top-center petal shower that clears cleanly without hazing
   const triggerFireworks = () => {
     synthRef.current?.playFireworks();
     if (reducedMotion) return;
 
+    const nowMs = performance.now();
+    if (nowMs - lastConfettiMsRef.current < 550) return;
+    lastConfettiMsRef.current = nowMs;
+
     const colors = [vibe.primary, vibe.secondary, '#ffffff', '#fde047', '#38bdf8'];
     const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
-    const scale = isMobile ? 0.6 : 1;
+    const cornerCount = isMobile ? 20 : 35;
+    const topCenterCount = isMobile ? 18 : 30;
 
     try {
+      if (confettiTimerRef.current) clearTimeout(confettiTimerRef.current);
+      confetti.reset();
+
+      // Bottom-left & bottom-right: wide arc sweeping across the full screen
       confetti({
-        particleCount: Math.round(85 * scale),
-        angle: 62,
-        spread: 90,
-        startVelocity: 62,
-        gravity: 0.85,
-        origin: { x: 0.02, y: 0.96 },
+        particleCount: cornerCount,
+        angle: 58,
+        spread: 100,
+        startVelocity: 68,
+        gravity: 0.95,
+        decay: 0.92,
+        ticks: 145,
+        scalar: 1,
+        zIndex: 50,
+        origin: { x: 0.0, y: 0.98 },
         colors,
       });
       confetti({
-        particleCount: Math.round(85 * scale),
-        angle: 118,
-        spread: 90,
-        startVelocity: 62,
-        gravity: 0.85,
-        origin: { x: 0.98, y: 0.96 },
+        particleCount: cornerCount,
+        angle: 122,
+        spread: 100,
+        startVelocity: 68,
+        gravity: 0.95,
+        decay: 0.92,
+        ticks: 145,
+        scalar: 1,
+        zIndex: 50,
+        origin: { x: 1.0, y: 0.98 },
         colors,
       });
 
-      setTimeout(() => {
+      // Top-left, top-right & top-center: airy flower-like shower falling under gravity
+      confettiTimerRef.current = setTimeout(() => {
         confetti({
-          particleCount: Math.round(95 * scale),
-          angle: 90,
-          spread: 145,
-          startVelocity: 58,
+          particleCount: cornerCount,
+          angle: 330,
+          spread: 95,
+          startVelocity: 48,
+          gravity: 0.9,
+          drift: 0.3,
           decay: 0.92,
-          gravity: 0.78,
-          origin: { x: 0.5, y: 0.55 },
+          ticks: 150,
+          scalar: 1,
+          zIndex: 50,
+          origin: { x: 0.0, y: 0.02 },
           colors,
         });
         confetti({
-          particleCount: Math.round(55 * scale),
-          angle: 75,
-          spread: 85,
-          startVelocity: 55,
-          origin: { x: 0.28, y: 0.88 },
+          particleCount: cornerCount,
+          angle: 210,
+          spread: 95,
+          startVelocity: 48,
+          gravity: 0.9,
+          drift: -0.3,
+          decay: 0.92,
+          ticks: 150,
+          scalar: 1,
+          zIndex: 50,
+          origin: { x: 1.0, y: 0.02 },
           colors,
         });
         confetti({
-          particleCount: Math.round(55 * scale),
-          angle: 105,
-          spread: 85,
-          startVelocity: 55,
-          origin: { x: 0.72, y: 0.88 },
-          colors,
-        });
-      }, 180);
-
-      setTimeout(() => {
-        confetti({
-          particleCount: Math.round(70 * scale),
-          angle: 90,
+          particleCount: topCenterCount,
+          angle: 270,
           spread: 160,
-          startVelocity: 42,
-          ticks: 260,
-          gravity: 0.65,
-          origin: { x: 0.5, y: 0.12 },
+          startVelocity: 36,
+          gravity: 0.9,
+          decay: 0.92,
+          ticks: 150,
+          scalar: 1,
+          zIndex: 50,
+          origin: { x: 0.5, y: 0.0 },
           colors,
         });
-      }, 420);
+      }, 120);
     } catch {}
   };
 
@@ -899,6 +973,27 @@ function GlobalPulseApp() {
     } catch {}
 
     showToast('Copy the page URL from your browser address bar to share!');
+  };
+
+  const handleFeedbackSubmit = async (e) => {
+    e.preventDefault();
+    if (feedbackSending) return;
+    setFeedbackSending(true);
+    try {
+      await livePulse.submitFeedback({
+        rating: feedbackRating,
+        message: feedbackText,
+        city: activeStop.city,
+      });
+      setFeedbackSent(true);
+      setFeedbackText('');
+      setFeedbackOpen(false);
+      showToast('Thanks for celebrating with us! Your feedback was saved.');
+    } catch {
+      showToast('Could not save feedback right now — try again in a moment.');
+    } finally {
+      setFeedbackSending(false);
+    }
   };
 
   const handleMouseMove = (e) => {
@@ -1003,7 +1098,7 @@ function GlobalPulseApp() {
               <CountryFlag stopId={previewStop.id} fallback={previewStop.flag} className="w-7 h-5" />
             </div>
             <div>
-              <div className="flex items-center gap-2.5">
+              <div className="flex flex-wrap items-center gap-2">
                 <h1
                   className="text-lg sm:text-2xl font-extrabold tracking-tight"
                   style={{
@@ -1014,9 +1109,33 @@ function GlobalPulseApp() {
                 >
                   {currentEvent.title}
                 </h1>
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/30">
-                  <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-ping" />
-                  PRE-LIVE REWIND
+                <span
+                  className={`inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${
+                    hasAnyLiveStream
+                      ? 'bg-rose-500/20 text-rose-200 border-rose-400/40'
+                      : 'bg-amber-500/20 text-amber-200 border-amber-400/30'
+                  }`}
+                >
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full animate-ping ${
+                      hasAnyLiveStream ? 'bg-rose-400' : 'bg-amber-400'
+                    }`}
+                  />
+                  {hasAnyLiveStream ? 'LIVE STREAMS ON' : 'PRE-LIVE REWIND'}
+                </span>
+
+                <span
+                  className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-200 border border-emerald-400/30"
+                  title={`Total unique visitors: ${livePulse.totalVisitors} • Peak live: ${livePulse.peakOnline}`}
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                  <Users className="w-3 h-3" />
+                  <span>{livePulse.online} live</span>
+                  {livePulse.totalVisitors > livePulse.online && (
+                    <span className="text-emerald-300/75 hidden sm:inline">
+                      • {livePulse.totalVisitors} visited
+                    </span>
+                  )}
                 </span>
               </div>
               <p className="text-xs sm:text-sm text-slate-300/85">
@@ -1106,29 +1225,31 @@ function GlobalPulseApp() {
         )}
 
         <main className="relative z-10 mt-4 grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch">
-          <section className="xl:col-span-3 rounded-3xl p-4 bg-white/[0.05] border border-white/12 backdrop-blur-xl flex flex-col justify-between space-y-2.5">
-            <div className="flex items-center justify-between px-1 pb-1">
-              <h2 className="text-xs uppercase tracking-widest text-slate-300 font-bold">
-                Midnight Wave Radar
-              </h2>
-              <span className="text-[10px] text-slate-400">UTC+13 → UTC-5</span>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-1 gap-2">
-              {orderedStops.map((stop) => (
-                <RadarCityRow
-                  key={stop.id}
-                  stop={stop}
-                  isActive={stop.id === activeStop.id}
-                  isPreviewed={stop.id === vibeStopId && stop.id !== activeStop.id}
-                  onSelect={handleCitySelect}
-                  onHoverStart={setHoveredStopId}
-                  onHoverEnd={() => setHoveredStopId(null)}
-                />
-              ))}
-            </div>
-          </section>
+          {!theaterExpanded && (
+            <section className="xl:col-span-3 rounded-3xl p-4 bg-white/[0.05] border border-white/12 backdrop-blur-xl flex flex-col justify-between space-y-2.5">
+              <div className="flex items-center justify-between px-1 pb-1">
+                <h2 className="text-xs uppercase tracking-widest text-slate-300 font-bold">
+                  Midnight Wave Radar
+                </h2>
+                <span className="text-[10px] text-slate-400">UTC+13 → UTC-5</span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-1 gap-2">
+                {orderedStops.map((stop) => (
+                  <RadarCityRow
+                    key={stop.id}
+                    stop={stop}
+                    isActive={stop.id === activeStop.id}
+                    isPreviewed={stop.id === vibeStopId && stop.id !== activeStop.id}
+                    onSelect={handleCitySelect}
+                    onHoverStart={setHoveredStopId}
+                    onHoverEnd={() => setHoveredStopId(null)}
+                  />
+                ))}
+              </div>
+            </section>
+          )}
 
-          <div className="xl:col-span-6 relative flex flex-col">
+          <div className={`${theaterExpanded ? 'xl:col-span-12' : 'xl:col-span-6'} relative flex flex-col`}>
             <div
               className="pointer-events-none absolute -inset-2 rounded-[2rem] blur-2xl opacity-65 transition-all duration-700"
               style={{
@@ -1162,6 +1283,31 @@ function GlobalPulseApp() {
                   <div className="flex flex-wrap items-center gap-1.5 w-full sm:w-auto sm:justify-end">
                     <button
                       type="button"
+                      onClick={() => setStageMode('live')}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs border cursor-pointer transition"
+                      style={{
+                        backgroundColor:
+                          stageMode === 'live'
+                            ? liveEmbedId
+                              ? 'rgba(225, 29, 72, 0.35)'
+                              : `${vibe.primary}2b`
+                            : 'rgba(255,255,255,0.08)',
+                        borderColor:
+                          stageMode === 'live'
+                            ? liveEmbedId
+                              ? 'rgba(244, 63, 94, 0.85)'
+                              : `${vibe.primary}99`
+                            : 'transparent',
+                      }}
+                    >
+                      <Radio
+                        className={`w-3.5 h-3.5 ${liveEmbedId ? 'text-rose-400 animate-pulse' : 'text-amber-300'}`}
+                      />
+                      {liveEmbedId ? 'Watch Live' : 'Live Status'}
+                    </button>
+
+                    <button
+                      type="button"
                       onClick={() => setStageMode('highlights')}
                       className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs border cursor-pointer transition"
                       style={{
@@ -1191,16 +1337,21 @@ function GlobalPulseApp() {
 
                     <button
                       type="button"
-                      onClick={() => setStageMode('live')}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs border cursor-pointer transition"
-                      style={{
-                        backgroundColor:
-                          stageMode === 'live' ? `${vibe.primary}2b` : 'rgba(255,255,255,0.08)',
-                        borderColor: stageMode === 'live' ? `${vibe.primary}99` : 'transparent',
-                      }}
+                      onClick={() => setTheaterExpanded((v) => !v)}
+                      title={theaterExpanded ? 'Exit stretched view' : 'Stretch player'}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs bg-white/10 hover:bg-white/15 text-slate-100 cursor-pointer transition"
                     >
-                      <Radio className="w-3.5 h-3.5 text-amber-300" />
-                      Live Status
+                      {theaterExpanded ? (
+                        <>
+                          <Minimize2 className="w-3.5 h-3.5" />
+                          Shrink
+                        </>
+                      ) : (
+                        <>
+                          <Maximize2 className="w-3.5 h-3.5" />
+                          Stretch
+                        </>
+                      )}
                     </button>
 
                     <a
@@ -1209,254 +1360,368 @@ function GlobalPulseApp() {
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-600/85 hover:bg-rose-600 text-xs font-semibold text-white transition"
                     >
-                      YouTube Live
+                      YouTube
                       <ExternalLink className="w-3.5 h-3.5" />
                     </a>
                   </div>
                 </div>
 
-                <div className="relative flex-1 min-h-[340px] sm:min-h-[380px] w-full bg-slate-950 flex flex-col justify-between overflow-hidden">
-                  <SafeImage
-                    src={(selectedArchiveItem || highlights[0]).image}
-                    alt={activeStop.city}
-                    primary={vibe.primary}
-                    secondary={vibe.secondary}
-                    className="absolute inset-0 w-full h-full object-cover opacity-35 scale-105 transition-all duration-700"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/65 to-slate-950/35" />
-
-                  {stageMode === 'highlights' && (
+                <div
+                  className={`relative flex-1 ${
+                    theaterExpanded ? 'min-h-[65vh]' : 'min-h-[340px] sm:min-h-[380px]'
+                  } w-full bg-slate-950 flex flex-col justify-between overflow-hidden`}
+                >
+                  {stageMode === 'live' && liveEmbedId ? (
+                    <div className="relative flex-1 flex flex-col w-full h-full bg-black">
+                      <iframe
+                        key={liveEmbedId}
+                        src={`https://www.youtube.com/embed/${liveEmbedId}?autoplay=1&rel=0&modestbranding=1`}
+                        title={`${activeStop.city} Live New Year Stream`}
+                        className="w-full flex-1 min-h-[300px] sm:min-h-[360px]"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                        allowFullScreen
+                      />
+                      <div className="px-4 py-2 bg-slate-950/95 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-300">
+                        <span className="inline-flex items-center gap-1.5">
+                          <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
+                          Watching live inside Global Pulse • {activeStop.city}
+                        </span>
+                        <a
+                          href={watchUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-rose-300 hover:text-rose-200 font-semibold"
+                        >
+                          Stream blocked or buffering? Open on YouTube
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
+                      </div>
+                    </div>
+                  ) : (
                     <>
-                      <div className="relative z-10 px-5 pt-5 flex flex-wrap items-start justify-between gap-3">
-                        <div>
-                          <span
-                            className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-full border border-white/15 backdrop-blur-md"
-                            style={{ backgroundColor: `${vibe.primary}25` }}
-                          >
-                            Clickable Rewind &amp; Past NYE Clips • {activeStop.city}
-                          </span>
-                          <h2 className="text-lg sm:text-xl font-bold text-white mt-2">
-                            Relive {activeStop.city}&apos;s Midnight Magic Until 2027 Goes Live
-                          </h2>
+                      <SafeImage
+                        src={(selectedArchiveItem || highlights[0]).image}
+                        alt={activeStop.city}
+                        primary={vibe.primary}
+                        secondary={vibe.secondary}
+                        className="absolute inset-0 w-full h-full object-cover opacity-35 scale-105 transition-all duration-700"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/65 to-slate-950/35" />
+
+                      {stageMode === 'highlights' && (
+                        <>
+                          <div className="relative z-10 px-5 pt-5 flex flex-wrap items-start justify-between gap-3">
+                            <div>
+                              <span
+                                className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-full border border-white/15 backdrop-blur-md"
+                                style={{ backgroundColor: `${vibe.primary}25` }}
+                              >
+                                Clickable Rewind &amp; Past NYE Clips • {activeStop.city}
+                              </span>
+                              <h2 className="text-lg sm:text-xl font-bold text-white mt-2">
+                                Relive {activeStop.city}&apos;s Midnight Magic Until 2027 Goes Live
+                              </h2>
+                            </div>
+                            {selectedArchiveItem && (
+                              <div className="flex items-center gap-2 bg-slate-950/85 border border-white/15 rounded-xl px-3 py-2 text-xs">
+                                <span className="text-slate-300 truncate max-w-[180px]">
+                                  {selectedArchiveItem.title}
+                                </span>
+                                <a
+                                  href={selectedArchiveItem.url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 font-semibold text-rose-300 hover:text-rose-200"
+                                >
+                                  Watch <ExternalLink className="w-3 h-3" />
+                                </a>
+                                <button
+                                  type="button"
+                                  onClick={() => setSelectedArchiveItem(null)}
+                                  aria-label="Clear selected clip"
+                                  className="text-slate-400 hover:text-white cursor-pointer"
+                                >
+                                  <X className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="relative z-10 pb-5 overflow-hidden">
+                            <div className={`${reducedMotion ? 'flex overflow-x-auto' : 'animate-filmstrip'} gap-3 px-4`}>
+                              {[...highlights, ...highlights].map((item, i) => (
+                                <button
+                                  type="button"
+                                  key={`${item.id}-${i}`}
+                                  onClick={() => {
+                                    setSelectedArchiveItem(item);
+                                    window.open(item.url, '_blank', 'noopener,noreferrer');
+                                  }}
+                                  className="group w-56 sm:w-64 shrink-0 rounded-2xl overflow-hidden border border-white/15 hover:border-white/40 bg-slate-900/85 backdrop-blur-md shadow-lg text-left transition cursor-pointer"
+                                >
+                                  <div className="relative h-28 sm:h-32 w-full overflow-hidden">
+                                    <SafeImage
+                                      src={item.image}
+                                      alt={item.title}
+                                      primary={vibe.primary}
+                                      secondary={vibe.secondary}
+                                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                                    />
+                                    <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-950/85 text-[10px] font-semibold text-white border border-white/15">
+                                      <Play className="w-2.5 h-2.5" style={{ color: vibe.primary }} />
+                                      {item.format}
+                                    </span>
+                                  </div>
+                                  <div className="p-2.5">
+                                    <div
+                                      className="text-[10px] font-bold uppercase tracking-wider"
+                                      style={{ color: vibe.primary }}
+                                    >
+                                      {item.tag}
+                                    </div>
+                                    <div className="text-xs font-semibold text-white truncate mt-0.5">
+                                      {item.title}
+                                    </div>
+                                  </div>
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        </>
+                      )}
+
+                      {stageMode === 'shorts' && (
+                        <div className="relative z-10 p-5 flex flex-col justify-between h-full">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                              <h2 className="text-base sm:text-lg font-bold text-white">
+                                {activeStop.city} Shorts &amp; Past Celebrations
+                              </h2>
+                              <p className="text-xs text-slate-300">
+                                Open recorded fireworks, Shorts cuts, and prior-year countdowns on YouTube.
+                              </p>
+                            </div>
+                            <div className="flex items-center gap-1.5">
+                              {['All', 'Shorts', 'Replay', 'Archive'].map((tab) => (
+                                <button
+                                  type="button"
+                                  key={tab}
+                                  onClick={() => setArchiveFilter(tab)}
+                                  className="px-2.5 py-1 rounded-full text-[11px] font-semibold border cursor-pointer"
+                                  style={{
+                                    backgroundColor:
+                                      archiveFilter === tab ? `${vibe.primary}30` : 'rgba(255,255,255,0.06)',
+                                    borderColor:
+                                      archiveFilter === tab ? `${vibe.primary}aa` : 'rgba(255,255,255,0.14)',
+                                  }}
+                                >
+                                  {tab}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4">
+                            {filteredHighlights.map((item) => (
+                              <a
+                                key={item.id}
+                                href={item.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="group rounded-2xl overflow-hidden border border-white/15 hover:border-white/40 bg-slate-900/85 backdrop-blur-md transition"
+                              >
+                                <div className="h-24 w-full overflow-hidden">
+                                  <SafeImage
+                                    src={item.image}
+                                    alt={item.title}
+                                    primary={vibe.primary}
+                                    secondary={vibe.secondary}
+                                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                                  />
+                                </div>
+                                <div className="p-2.5">
+                                  <div className="flex items-center justify-between text-[10px] font-bold uppercase">
+                                    <span style={{ color: vibe.primary }}>
+                                      {item.year} • {item.format}
+                                    </span>
+                                    <ExternalLink className="w-3 h-3 text-slate-400" />
+                                  </div>
+                                  <div className="text-xs font-semibold text-white truncate mt-0.5">
+                                    {item.title}
+                                  </div>
+                                </div>
+                              </a>
+                            ))}
+                          </div>
                         </div>
-                        {selectedArchiveItem && (
-                          <div className="flex items-center gap-2 bg-slate-950/85 border border-white/15 rounded-xl px-3 py-2 text-xs">
-                            <span className="text-slate-300 truncate max-w-[180px]">
-                              {selectedArchiveItem.title}
-                            </span>
+                      )}
+
+                      {stageMode === 'live' && (
+                        <div className="relative z-10 my-auto text-center px-6 max-w-md mx-auto space-y-3">
+                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-200 border border-amber-400/30">
+                            Live Stream Didn&apos;t Start Yet • Coming Soon
+                          </span>
+                          <h2 className="text-lg sm:text-xl font-bold text-white inline-flex items-center justify-center gap-2">
+                            <CountryFlag stopId={activeStop.id} fallback={activeStop.flag} className="w-6 h-4" />
+                            <span>{activeStream.label || activeStop.city}</span>
+                          </h2>
+                          <p className="text-xs sm:text-sm text-slate-300">
+                            As soon as the broadcast goes live ({activeStop.utcLabel}), the stream
+                            will embed right inside this screen. Until then, arm an alert or check
+                            YouTube directly.
+                          </p>
+                          <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+                            <button
+                              type="button"
+                              onClick={toggleNotify}
+                              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-slate-950 cursor-pointer"
+                              style={{ backgroundColor: vibe.primary }}
+                            >
+                              <Bell className="w-3.5 h-3.5" />
+                              {notifyArmed ? 'Alert Armed' : 'Notify When Live Starts'}
+                            </button>
                             <a
-                              href={selectedArchiveItem.url}
+                              href={watchUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 font-semibold text-rose-300 hover:text-rose-200"
+                              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/15 border border-white/15 text-white"
                             >
-                              Watch <ExternalLink className="w-3 h-3" />
+                              Check on YouTube
+                              <ExternalLink className="w-3.5 h-3.5" />
                             </a>
-                            <button
-                              type="button"
-                              onClick={() => setSelectedArchiveItem(null)}
-                              aria-label="Clear selected clip"
-                              className="text-slate-400 hover:text-white cursor-pointer"
-                            >
-                              <X className="w-3.5 h-3.5" />
-                            </button>
                           </div>
-                        )}
-                      </div>
-
-                      <div className="relative z-10 pb-5 overflow-hidden">
-                        <div className={`${reducedMotion ? 'flex overflow-x-auto' : 'animate-filmstrip'} gap-3 px-4`}>
-                          {[...highlights, ...highlights].map((item, i) => (
-                            <button
-                              type="button"
-                              key={`${item.id}-${i}`}
-                              onClick={() => {
-                                setSelectedArchiveItem(item);
-                                window.open(item.url, '_blank', 'noopener,noreferrer');
-                              }}
-                              className="group w-56 sm:w-64 shrink-0 rounded-2xl overflow-hidden border border-white/15 hover:border-white/40 bg-slate-900/85 backdrop-blur-md shadow-lg text-left transition cursor-pointer"
-                            >
-                              <div className="relative h-28 sm:h-32 w-full overflow-hidden">
-                                <SafeImage
-                                  src={item.image}
-                                  alt={item.title}
-                                  primary={vibe.primary}
-                                  secondary={vibe.secondary}
-                                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                                />
-                                <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-950/85 text-[10px] font-semibold text-white border border-white/15">
-                                  <Play className="w-2.5 h-2.5" style={{ color: vibe.primary }} />
-                                  {item.format}
-                                </span>
-                              </div>
-                              <div className="p-2.5">
-                                <div
-                                  className="text-[10px] font-bold uppercase tracking-wider"
-                                  style={{ color: vibe.primary }}
-                                >
-                                  {item.tag}
-                                </div>
-                                <div className="text-xs font-semibold text-white truncate mt-0.5">
-                                  {item.title}
-                                </div>
-                              </div>
-                            </button>
-                          ))}
                         </div>
-                      </div>
+                      )}
                     </>
-                  )}
-
-                  {stageMode === 'shorts' && (
-                    <div className="relative z-10 p-5 flex flex-col justify-between h-full">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                          <h2 className="text-base sm:text-lg font-bold text-white">
-                            {activeStop.city} Shorts &amp; Past Celebrations
-                          </h2>
-                          <p className="text-xs text-slate-300">
-                            Open recorded fireworks, Shorts cuts, and prior-year countdowns on YouTube.
-                          </p>
-                        </div>
-                        <div className="flex items-center gap-1.5">
-                          {['All', 'Shorts', 'Replay', 'Archive'].map((tab) => (
-                            <button
-                              type="button"
-                              key={tab}
-                              onClick={() => setArchiveFilter(tab)}
-                              className="px-2.5 py-1 rounded-full text-[11px] font-semibold border cursor-pointer"
-                              style={{
-                                backgroundColor:
-                                  archiveFilter === tab ? `${vibe.primary}30` : 'rgba(255,255,255,0.06)',
-                                borderColor:
-                                  archiveFilter === tab ? `${vibe.primary}aa` : 'rgba(255,255,255,0.14)',
-                              }}
-                            >
-                              {tab}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4">
-                        {filteredHighlights.map((item) => (
-                          <a
-                            key={item.id}
-                            href={item.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="group rounded-2xl overflow-hidden border border-white/15 hover:border-white/40 bg-slate-900/85 backdrop-blur-md transition"
-                          >
-                            <div className="h-24 w-full overflow-hidden">
-                              <SafeImage
-                                src={item.image}
-                                alt={item.title}
-                                primary={vibe.primary}
-                                secondary={vibe.secondary}
-                                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                              />
-                            </div>
-                            <div className="p-2.5">
-                              <div className="flex items-center justify-between text-[10px] font-bold uppercase">
-                                <span style={{ color: vibe.primary }}>
-                                  {item.year} • {item.format}
-                                </span>
-                                <ExternalLink className="w-3 h-3 text-slate-400" />
-                              </div>
-                              <div className="text-xs font-semibold text-white truncate mt-0.5">
-                                {item.title}
-                              </div>
-                            </div>
-                          </a>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {stageMode === 'live' && (
-                    <div className="relative z-10 my-auto text-center px-6 max-w-md mx-auto space-y-3">
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-200 border border-amber-400/30">
-                        Live Stream Didn&apos;t Start Yet • Coming Soon
-                      </span>
-                      <h2 className="text-lg sm:text-xl font-bold text-white inline-flex items-center justify-center gap-2">
-                        <CountryFlag stopId={activeStop.id} fallback={activeStop.flag} className="w-6 h-4" />
-                        <span>{activeStream.label || activeStop.city}</span>
-                      </h2>
-                      <p className="text-xs sm:text-sm text-slate-300">
-                        Broadcasters go live closer to midnight ({activeStop.utcLabel}). Arm a live
-                        alert below or switch to Shorts &amp; Archive for past celebrations.
-                      </p>
-                      <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
-                        <button
-                          type="button"
-                          onClick={toggleNotify}
-                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-slate-950 cursor-pointer"
-                          style={{ backgroundColor: vibe.primary }}
-                        >
-                          <Bell className="w-3.5 h-3.5" />
-                          {notifyArmed ? 'Alert Armed' : 'Notify When Live Starts'}
-                        </button>
-                      </div>
-                    </div>
                   )}
                 </div>
               </motion.div>
             </AnimatePresence>
           </div>
 
-          <aside className="xl:col-span-3 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-1 gap-4">
-            <div className="rounded-3xl p-5 bg-white/[0.06] border border-white/15 backdrop-blur-xl shadow-xl">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300 mb-3">
+          {!theaterExpanded && (
+            <aside className="xl:col-span-3 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-1 gap-4">
+              <div className="rounded-3xl p-5 bg-white/[0.06] border border-white/15 backdrop-blur-xl shadow-xl">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300 mb-3">
+                  <div>
+                    <div className="inline-flex items-center gap-1.5 font-semibold text-white">
+                      <Clock className="w-3.5 h-3.5" style={{ color: vibe.primary }} />
+                      {previewStop.city}
+                    </div>
+                    <div className="text-[11px] text-slate-400 mt-0.5">
+                      {countdown.localDateDay} • {countdown.dayPhase}
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-end gap-1.5">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/10 whitespace-nowrap">
+                      <WeatherIcon mode={weather.mode} dayPhase={countdown.dayPhase} color={vibe.primary} />
+                      {weather.temp !== null ? `${weather.temp}°C • ${weather.label}` : weather.label}
+                    </span>
+                    <span className="px-2 py-0.5 rounded-md bg-white/10 font-mono whitespace-nowrap">
+                      {countdown.localTime}
+                    </span>
+                  </div>
+                </div>
+
+                {countdown.isCelebrated ? (
+                  <div className="py-5 text-center rounded-2xl bg-white/10 border border-white/20">
+                    <p className="text-lg font-bold text-white">🎉 Happy New Year, {previewStop.city}!</p>
+                  </div>
+                ) : (
+                  <>
+                    <p className="text-xs uppercase tracking-widest text-slate-400 mb-3">
+                      Countdown ({previewStop.utcLabel})
+                    </p>
+                    <div className="grid grid-cols-4 gap-1.5">
+                      <CountdownUnit value={countdown.days} label="Days" primary={vibe.primary} secondary={vibe.secondary} />
+                      <CountdownUnit value={countdown.hours} label="Hrs" primary={vibe.primary} secondary={vibe.secondary} />
+                      <CountdownUnit value={countdown.minutes} label="Min" primary={vibe.primary} secondary={vibe.secondary} />
+                      <CountdownUnit value={countdown.seconds} label="Sec" primary={vibe.primary} secondary={vibe.secondary} />
+                    </div>
+                  </>
+                )}
+              </div>
+
+              <div className="rounded-3xl p-5 bg-white/[0.05] border border-white/12 backdrop-blur-xl flex flex-col justify-between gap-3">
                 <div>
-                  <div className="inline-flex items-center gap-1.5 font-semibold text-white">
-                    <Clock className="w-3.5 h-3.5" style={{ color: vibe.primary }} />
-                    {previewStop.city}
-                  </div>
-                  <div className="text-[11px] text-slate-400 mt-0.5">
-                    {countdown.localDateDay} • {countdown.dayPhase}
-                  </div>
+                  <h2 className="text-sm font-semibold text-white mb-1.5">✨ Host&apos;s Lounge Note</h2>
+                  <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">{currentEvent.hostNote}</p>
                 </div>
-                <div className="flex flex-wrap items-center justify-end gap-1.5">
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/10 whitespace-nowrap">
-                    <WeatherIcon mode={weather.mode} dayPhase={countdown.dayPhase} color={vibe.primary} />
-                    {weather.temp !== null ? `${weather.temp}°C • ${weather.label}` : weather.label}
-                  </span>
-                  <span className="px-2 py-0.5 rounded-md bg-white/10 font-mono whitespace-nowrap">
-                    {countdown.localTime}
-                  </span>
-                </div>
-              </div>
 
-              {countdown.isCelebrated ? (
-                <div className="py-5 text-center rounded-2xl bg-white/10 border border-white/20">
-                  <p className="text-lg font-bold text-white">🎉 Happy New Year, {previewStop.city}!</p>
-                </div>
-              ) : (
-                <>
-                  <p className="text-xs uppercase tracking-widest text-slate-400 mb-3">
-                    Countdown ({previewStop.utcLabel})
-                  </p>
-                  <div className="grid grid-cols-4 gap-1.5">
-                    <CountdownUnit value={countdown.days} label="Days" primary={vibe.primary} secondary={vibe.secondary} />
-                    <CountdownUnit value={countdown.hours} label="Hrs" primary={vibe.primary} secondary={vibe.secondary} />
-                    <CountdownUnit value={countdown.minutes} label="Min" primary={vibe.primary} secondary={vibe.secondary} />
-                    <CountdownUnit value={countdown.seconds} label="Sec" primary={vibe.primary} secondary={vibe.secondary} />
+                {!feedbackSent ? (
+                  <div className="pt-2 border-t border-white/10">
+                    {!feedbackOpen ? (
+                      <button
+                        type="button"
+                        onClick={() => setFeedbackOpen(true)}
+                        className="w-full py-2 px-3 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/15 border border-white/15 text-slate-100 transition cursor-pointer"
+                      >
+                        ★ Leave a Quick Vibe / Feedback
+                      </button>
+                    ) : (
+                      <form onSubmit={handleFeedbackSubmit} className="space-y-2">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] text-slate-300">Rate the lounge:</span>
+                          <div className="flex items-center gap-1">
+                            {[1, 2, 3, 4, 5].map((star) => (
+                              <button
+                                key={star}
+                                type="button"
+                                onClick={() => setFeedbackRating(star)}
+                                className="cursor-pointer"
+                                aria-label={`Rate ${star} stars`}
+                              >
+                                <Star
+                                  className="w-4 h-4"
+                                  fill={star <= feedbackRating ? '#fbbf24' : 'none'}
+                                  color={star <= feedbackRating ? '#fbbf24' : '#64748b'}
+                                />
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                        <input
+                          type="text"
+                          value={feedbackText}
+                          onChange={(e) => setFeedbackText(e.target.value)}
+                          maxLength={200}
+                          placeholder="Drop a wish or quick feedback..."
+                          className="w-full px-3 py-1.5 rounded-xl bg-slate-950/70 border border-white/15 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-white/40"
+                        />
+                        <div className="flex items-center justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setFeedbackOpen(false)}
+                            className="px-2.5 py-1 text-[11px] text-slate-400 hover:text-white cursor-pointer"
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            type="submit"
+                            disabled={feedbackSending}
+                            className="inline-flex items-center gap-1 px-3 py-1 rounded-lg text-xs font-bold text-slate-950 cursor-pointer disabled:opacity-60"
+                            style={{ backgroundColor: vibe.primary }}
+                          >
+                            <Send className="w-3 h-3" />
+                            {feedbackSending ? 'Sending...' : 'Send'}
+                          </button>
+                        </div>
+                      </form>
+                    )}
                   </div>
-                </>
-              )}
-            </div>
+                ) : (
+                  <div className="pt-2 border-t border-white/10 text-[11px] text-emerald-300 font-medium">
+                    ✓ Feedback recorded — Happy New Year 2027!
+                  </div>
+                )}
 
-            <div className="rounded-3xl p-5 bg-white/[0.05] border border-white/12 backdrop-blur-xl flex flex-col justify-between">
-              <div>
-                <h2 className="text-sm font-semibold text-white mb-1.5">✨ Host&apos;s Lounge Note</h2>
-                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">{currentEvent.hostNote}</p>
+                <div className="pt-2 border-t border-white/10 flex items-center justify-between text-[11px] text-slate-400">
+                  <span>{livePulse.online} online • {livePulse.totalVisitors} total</span>
+                  <span style={{ color: vibe.primary }}>{previewStop.utcLabel}</span>
+                </div>
               </div>
-              <div className="mt-4 pt-3 border-t border-white/10 flex items-center justify-between text-[11px] text-slate-400">
-                <span>8 Timezones Synced</span>
-                <span style={{ color: vibe.primary }}>{previewStop.utcLabel}</span>
-              </div>
-            </div>
-          </aside>
+            </aside>
+          )}
         </main>
       </div>
 
