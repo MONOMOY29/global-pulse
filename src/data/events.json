@@ -32,13 +32,6 @@
               "watchUrl": "https://www.youtube.com/watch?v=LDViCYcddig"
             },
             {
-              "id": "ak-global",
-              "label": "Global Multi-City Live",
-              "isGlobal": true,
-              "youtubeId": "3x2kkvykdco",
-              "watchUrl": "https://www.youtube.com/watch?v=3x2kkvykdco"
-            },
-            {
               "id": "ak-sky",
               "label": "SkyCity Sky Tower Official",
               "youtubeId": "8H2kdPRK41A",
@@ -55,7 +48,7 @@
           "utcLabel": "UTC+11",
           "targetIso": "2027-01-01T00:00:00+11:00",
           "landmark": "Sydney Harbour Bridge",
-          "channelName": "ABC Entertainment & SkylineWebcams",
+          "channelName": "ABC Entertainment & Robot Andy",
           "channelUrl": "https://www.youtube.com/watch?v=mz-QvjKEcxs",
           "streams": [
             {
@@ -63,19 +56,6 @@
               "label": "Harbour Official (ABC)",
               "youtubeId": "mz-QvjKEcxs",
               "watchUrl": "https://www.youtube.com/watch?v=mz-QvjKEcxs"
-            },
-            {
-              "id": "sy-global",
-              "label": "Global Multi-City Live",
-              "isGlobal": true,
-              "youtubeId": "3x2kkvykdco",
-              "watchUrl": "https://www.youtube.com/watch?v=3x2kkvykdco"
-            },
-            {
-              "id": "sy-opera",
-              "label": "Harbour Live Cam (Skyline)",
-              "youtubeId": "qiHZhXCozT8",
-              "watchUrl": "https://www.youtube.com/watch?v=qiHZhXCozT8"
             },
             {
               "id": "au-brisbane",
@@ -94,7 +74,7 @@
           "utcLabel": "UTC+9",
           "targetIso": "2027-01-01T00:00:00+09:00",
           "landmark": "Shibuya & Tokyo Tower",
-          "channelName": "Rion Ishida & Tokyo Live",
+          "channelName": "Rion Ishida",
           "channelUrl": "https://www.youtube.com/watch?v=ktg5-hj_0zQ",
           "streams": [
             {
@@ -102,19 +82,6 @@
               "label": "Shibuya Street Live",
               "youtubeId": "ktg5-hj_0zQ",
               "watchUrl": "https://www.youtube.com/watch?v=ktg5-hj_0zQ"
-            },
-            {
-              "id": "tk-global",
-              "label": "Global Multi-City Live",
-              "isGlobal": true,
-              "youtubeId": "3x2kkvykdco",
-              "watchUrl": "https://www.youtube.com/watch?v=3x2kkvykdco"
-            },
-            {
-              "id": "tk-tower",
-              "label": "Tokyo Countdown Live",
-              "youtubeId": "UK0DWMqhfZQ",
-              "watchUrl": "https://www.youtube.com/watch?v=UK0DWMqhfZQ"
             }
           ]
         },
@@ -127,7 +94,7 @@
           "utcLabel": "UTC+5:30",
           "targetIso": "2027-01-01T00:00:00+05:30",
           "landmark": "Park Street • Marine Drive • India Gate",
-          "channelName": "News18 Bangla, TV9 Bangla & APT",
+          "channelName": "News18 Bangla, APT & Asianet",
           "channelUrl": "https://www.youtube.com/watch?v=LiP2LrMckso",
           "streams": [
             {
@@ -135,19 +102,6 @@
               "label": "Kolkata • Park Street (News18 Bangla)",
               "youtubeId": "LiP2LrMckso",
               "watchUrl": "https://www.youtube.com/watch?v=LiP2LrMckso"
-            },
-            {
-              "id": "in-global",
-              "label": "Global Multi-City Live",
-              "isGlobal": true,
-              "youtubeId": "3x2kkvykdco",
-              "watchUrl": "https://www.youtube.com/watch?v=3x2kkvykdco"
-            },
-            {
-              "id": "in-tv9-bangla",
-              "label": "Kolkata Midnight Live (TV9 Bangla)",
-              "youtubeId": "z23Fi6BhROg",
-              "watchUrl": "https://www.youtube.com/watch?v=z23Fi6BhROg"
             },
             {
               "id": "in-apt",
@@ -172,21 +126,14 @@
           "utcLabel": "UTC+4",
           "targetIso": "2027-01-01T00:00:00+04:00",
           "landmark": "Burj Khalifa Light & Laser Show",
-          "channelName": "Dubai NYE Live",
-          "channelUrl": "https://www.youtube.com/watch?v=6f8PHtr1TKE",
+          "channelName": "Dubai NYE 2027 Rewind",
+          "channelUrl": "https://www.youtube.com/results?search_query=Burj+Khalifa+New+Year+2027+fireworks",
           "streams": [
             {
-              "id": "db-burj",
-              "label": "Burj Khalifa Main Live",
-              "youtubeId": "6f8PHtr1TKE",
-              "watchUrl": "https://www.youtube.com/watch?v=6f8PHtr1TKE"
-            },
-            {
-              "id": "db-global",
-              "label": "Global Multi-City Live",
-              "isGlobal": true,
-              "youtubeId": "3x2kkvykdco",
-              "watchUrl": "https://www.youtube.com/watch?v=3x2kkvykdco"
+              "id": "db-burj-rewind",
+              "label": "Burj Khalifa 2027 Highlights",
+              "youtubeId": "",
+              "watchUrl": "https://www.youtube.com/results?search_query=Burj+Khalifa+New+Year+2027+fireworks"
             }
           ]
         },
@@ -207,13 +154,6 @@
               "label": "London Fireworks Official (AP)",
               "youtubeId": "0J8WzpWNKJM",
               "watchUrl": "https://www.youtube.com/watch?v=0J8WzpWNKJM"
-            },
-            {
-              "id": "ld-global",
-              "label": "Global Multi-City Live",
-              "isGlobal": true,
-              "youtubeId": "3x2kkvykdco",
-              "watchUrl": "https://www.youtube.com/watch?v=3x2kkvykdco"
             }
           ]
         },
@@ -234,13 +174,6 @@
               "label": "Copacabana Official (NDTV World)",
               "youtubeId": "EuVUVUfEhps",
               "watchUrl": "https://www.youtube.com/watch?v=EuVUVUfEhps"
-            },
-            {
-              "id": "rj-global",
-              "label": "Global Multi-City Live",
-              "isGlobal": true,
-              "youtubeId": "3x2kkvykdco",
-              "watchUrl": "https://www.youtube.com/watch?v=3x2kkvykdco"
             }
           ]
         },
@@ -253,21 +186,14 @@
           "utcLabel": "UTC-5",
           "targetIso": "2027-01-01T00:00:00-05:00",
           "landmark": "Times Square Ball Drop",
-          "channelName": "NYC NYE Live",
-          "channelUrl": "https://www.youtube.com/watch?v=MQCmcJ8w4xc",
+          "channelName": "NYC NYE 2027 Rewind",
+          "channelUrl": "https://www.youtube.com/results?search_query=Times+Square+Ball+Drop+2027+fireworks",
           "streams": [
             {
-              "id": "nyc-skyline",
-              "label": "NYC Skyline Fireworks",
-              "youtubeId": "MQCmcJ8w4xc",
-              "watchUrl": "https://www.youtube.com/watch?v=MQCmcJ8w4xc"
-            },
-            {
-              "id": "nyc-global",
-              "label": "Global Multi-City Live",
-              "isGlobal": true,
-              "youtubeId": "3x2kkvykdco",
-              "watchUrl": "https://www.youtube.com/watch?v=3x2kkvykdco"
+              "id": "nyc-rewind",
+              "label": "Times Square 2027 Highlights",
+              "youtubeId": "",
+              "watchUrl": "https://www.youtube.com/results?search_query=Times+Square+Ball+Drop+2027+fireworks"
             }
           ]
         },
@@ -279,30 +205,16 @@
           "timezone": "UTC",
           "utcLabel": "ALL ZONES",
           "targetIso": "2027-01-01T00:00:00Z",
-          "landmark": "Hong Kong • Bangkok • Taipei • Seoul • Berlin",
-          "channelName": "CNBC-TV18 & Global Multi-City Streams",
+          "landmark": "Hong Kong • Bangkok • Taipei • Seoul • India",
+          "channelName": "CNBC-TV18",
           "channelUrl": "https://www.youtube.com/watch?v=h065gkr5AHc",
           "streams": [
             {
               "id": "wd-asia",
-              "label": "Asia NYE Live: HK • Bangkok • Taipei • India (CNBC-TV18)",
+              "label": "Asia NYE 2027: HK • Bangkok • Taipei • India (CNBC-TV18)",
               "isGlobal": true,
               "youtubeId": "h065gkr5AHc",
               "watchUrl": "https://www.youtube.com/watch?v=h065gkr5AHc"
-            },
-            {
-              "id": "wd-around",
-              "label": "Around The World Live (Seoul • HK • Bangkok • Berlin)",
-              "isGlobal": true,
-              "youtubeId": "3x2kkvykdco",
-              "watchUrl": "https://www.youtube.com/watch?v=3x2kkvykdco"
-            },
-            {
-              "id": "wd-mirror",
-              "label": "Global Fireworks Multi-Cam (Mirror Now)",
-              "isGlobal": true,
-              "youtubeId": "_gpd_RSF_CU",
-              "watchUrl": "https://www.youtube.com/watch?v=_gpd_RSF_CU"
             }
           ]
         }
